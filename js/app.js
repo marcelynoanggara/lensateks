@@ -2,8 +2,8 @@
     const $ = (id) => document.getElementById(id);
     const els = {
       netChip: $('netChip'), netChipText: $('netChipText'),
-      tabScan: $('tabScan'), tabArch: $('tabArch'),
-      viewScan: $('viewScan'), viewArch: $('viewArch'),
+      cardResult: $('cardResult'),
+      actionBar: $('actionBar'), actionBarBtn: $('actionBarBtn'), actionBarLabel: $('actionBarLabel'),
       btnCamera: $('btnCamera'), btnUpload: $('btnUpload'), btnSample: $('btnSample'),
       fileInput: $('fileInput'), camStage: $('camStage'), camVideo: $('camVideo'),
       btnSnap: $('btnSnap'), btnCamStop: $('btnCamStop'),
@@ -81,17 +81,44 @@
       return '<span class="save-badge">hemat ' + p + '%</span>';
     }
 
-    /* ================= TABS ================= */
-    function showView(which) {
-      const scan = which === 'scan';
-      els.viewScan.hidden = !scan;
-      els.viewArch.hidden = scan;
-      els.tabScan.setAttribute('aria-selected', scan ? 'true' : 'false');
-      els.tabArch.setAttribute('aria-selected', scan ? 'false' : 'true');
-      window.scrollTo({ top: 0 });
+    /* ================= PENANDA LANGKAH + BILAH AKSI ================= */
+    const stepTargets = { 1: 'cardCapture', 2: 'cardProcess', 3: 'cardOcr', 4: 'cardResult' };
+    const stepBtns = Array.from(document.querySelectorAll('#stepNav button'));
+    function currentStep() {
+      if (els.ocrText.value.trim()) return 4;
+      if (state.warpColor) return 3;
+      if (state.origBytes > 0) return 2;
+      return 1;
     }
-    els.tabScan.addEventListener('click', () => showView('scan'));
-    els.tabArch.addEventListener('click', () => showView('arch'));
+    function updateSteps() {
+      const cur = currentStep();
+      stepBtns.forEach((b) => {
+        const n = Number(b.dataset.step);
+        b.classList.toggle('done', n < cur);
+        b.classList.toggle('current', n === cur);
+        b.disabled = n > cur;
+        if (n === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+      const primary = {
+        1: [els.btnCamera, 'Buka Kamera', 'Langkah 1: ambil foto halaman'],
+        2: [els.btnWarp, 'Terapkan Crop dan Luruskan', 'Langkah 2: sesuaikan crop lalu luruskan'],
+        3: [els.btnOcr, 'Jalankan OCR', 'Langkah 3: baca teks dari halaman'],
+        4: [els.btnShare, 'Bagikan Hasil', 'Langkah 4: simpan atau bagikan hasil']
+      }[cur];
+      if (els.actionBarBtn && primary) {
+        els.actionBarBtn.textContent = primary[1];
+        els.actionBarBtn.disabled = !!primary[0].disabled;
+      }
+      if (els.actionBarLabel && primary) els.actionBarLabel.textContent = primary[2];
+    }
+    stepBtns.forEach((b) => b.addEventListener('click', () => {
+      const target = document.getElementById(stepTargets[Number(b.dataset.step)]);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    if (els.actionBarBtn) els.actionBarBtn.addEventListener('click', () => {
+      const target = { 1: els.btnCamera, 2: els.btnWarp, 3: els.btnOcr, 4: els.btnShare }[currentStep()];
+      if (target && !target.disabled) target.click();
+    });
 
     /* ================= SUMBER FOTO ================= */
     function setSourceFromCanvas(canvas, bytes, label, opts) {
@@ -123,6 +150,7 @@
       els.statusOcr.textContent = 'Menunggu hasil luruskan';
       state.warpAdj = null;
       refreshOutputs();
+      updateSteps();
       if (opts && opts.skipAuto) {
         els.cropStatus.textContent = 'Sudut halaman sudah pas di foto contoh. Geser titik kalau kurang pas.';
       } else {
@@ -1042,7 +1070,8 @@
           toast('Pelurusan gagal. Coba atur ulang titik sudutnya.');
         }
         els.btnWarp.disabled = false;
-        els.btnWarp.textContent = 'Terapkan Crop & Luruskan';
+        els.btnWarp.textContent = 'Terapkan Crop dan Luruskan';
+        updateSteps();
       }, 30);
     }
     els.btnWarp.addEventListener('click', () => doWarp(true));
@@ -1361,6 +1390,7 @@
       els.btnCopyText.disabled = !t;
       els.btnShare.disabled = !t;
       updateMailto();
+      updateSteps();
     }
     els.ocrText.addEventListener('input', () => { updateTextStats(); refreshOutputs(); });
     els.btnCopyText.addEventListener('click', async () => {
@@ -1690,3 +1720,4 @@
     updateTextStats();
     renderNetwork();
     refreshOutputs();
+    updateSteps();

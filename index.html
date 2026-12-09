@@ -10,8 +10,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
-    
-    
   </head>
   <body>
     <header class="topbar">
@@ -23,217 +21,190 @@
           </svg>
           <div>
             <div class="brand-name">LensaTeks</div>
-            <div class="brand-sub">Kelompok 1 · Sistem Multimedia (CBK2CAB3)</div>
+            <div class="brand-sub">Kelompok 1, Sistem Multimedia (CBK2CAB3)</div>
           </div>
         </div>
-        <div class="topbar-right">
-          <span class="net-chip" id="netChip" title="Kondisi jaringan saat ini">
-            <span class="net-dot"></span><span id="netChipText">Mengecek jaringan…</span>
-          </span>
-          <nav class="tabs" aria-label="Halaman">
-            <button class="tab-btn" id="tabScan" aria-selected="true">Studio Pindai</button>
-            <button class="tab-btn" id="tabArch" aria-selected="false">Arsitektur</button>
-          </nav>
-        </div>
+        <span class="net-chip" id="netChip"><span id="netChipText">Mengecek jaringan</span></span>
       </div>
     </header>
 
     <main>
-      <!-- ================= STUDIO PINDAI ================= -->
-      <section id="viewScan">
-        <div class="intro">
-          <h1>Pindai halaman buku, pulang bawa teks.</h1>
-          <p>Foto halaman dipotong dan diluruskan otomatis, diubah jadi teks yang bisa disalin, lalu dikompresi sampai hitungan kilobyte supaya tetap terkirim saat internet kampus lambat. Semua proses berjalan di browser HP kamu, tanpa server.</p>
-        </div>
+      <div class="intro">
+        <h1>Foto halaman buku jadi teks.</h1>
+        <p>Pindai halaman, potong dan luruskan, baca teksnya, lalu kirim sebagai teks ringan. Semua proses berjalan di browser HP kamu, foto tidak dikirim ke server.</p>
+      </div>
 
-        <div class="layout">
-          <div class="stack">
-            <!-- LANGKAH 1 -->
-            <section class="card" id="cardCapture" aria-labelledby="hCapture">
-              <div class="card-head">
-                <div class="step-badge">1</div>
-                <div>
-                  <h2 id="hCapture">Ambil foto halaman</h2>
-                  <p class="sub">Modul Akuisisi · kamera smartphone menangkap gambar bitmap mentah dari halaman buku atau slide.</p>
-                </div>
-                <span class="status" id="statusCapture">Belum ada foto</span>
-              </div>
-              <div class="btn-row">
-                <button class="btn primary" id="btnCamera">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  Buka Kamera
-                </button>
-                <button class="btn" id="btnUpload">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
-                  Unggah Foto
-                </button>
-                <button class="btn" id="btnSample">Pakai Foto Contoh</button>
-                <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
-              </div>
+      <nav class="steps" aria-label="Langkah pindai">
+        <ol id="stepNav">
+          <li><button type="button" data-step="1" aria-label="Langkah 1, Foto"><span class="step-num">1</span><span class="step-name">Foto</span></button></li>
+          <li><button type="button" data-step="2" aria-label="Langkah 2, Crop"><span class="step-num">2</span><span class="step-name">Crop</span></button></li>
+          <li><button type="button" data-step="3" aria-label="Langkah 3, Teks"><span class="step-num">3</span><span class="step-name">Teks</span></button></li>
+          <li><button type="button" data-step="4" aria-label="Langkah 4, Hasil"><span class="step-num">4</span><span class="step-name">Hasil</span></button></li>
+        </ol>
+      </nav>
 
-              <div class="stage" id="camStage" hidden>
-                <video id="camVideo" autoplay playsinline muted></video>
-                <div class="btn-row" style="margin-top:10px;">
-                  <button class="btn primary" id="btnSnap">Ambil Foto</button>
-                  <button class="btn" id="btnCamStop">Tutup Kamera</button>
-                </div>
-              </div>
-
-              <div class="stage" id="cropStage" hidden>
-                <div class="crop-wrap" id="cropWrap">
-                  <img id="srcImg" alt="Foto halaman yang akan dipotong" />
-                  <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
-                    <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                    <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                    <line id="gridH1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                    <line id="gridH2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                    <polygon id="cropPoly" fill="rgba(11,122,84,0.14)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
-                  </svg>
-                  <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut 1, kiri atas"><b>1</b></div>
-                  <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut 2, kanan atas"><b>2</b></div>
-                  <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut 3, kanan bawah"><b>3</b></div>
-                  <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut 4, kiri bawah"><b>4</b></div>
-                  <div class="edge-handle" data-edge="0" role="slider" tabindex="0" aria-label="Sisi atas, geser untuk mengubah sisi atas"></div>
-                  <div class="edge-handle" data-edge="1" role="slider" tabindex="0" aria-label="Sisi kanan, geser untuk mengubah sisi kanan"></div>
-                  <div class="edge-handle" data-edge="2" role="slider" tabindex="0" aria-label="Sisi bawah, geser untuk mengubah sisi bawah"></div>
-                  <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
-                  <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
-                </div>
-                <p class="crop-size" id="cropSize">Ukuran crop: belum ada foto</p>
-                <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau crop saat ini. Geser titik, pratinjau ikut berubah.</span></div>
-                <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b> Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
-                <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke sudut halaman. Geser <b>sisi</b> untuk mengubah satu sisi saja, atau geser <b>tengah poligon</b> untuk memindahkan seluruh crop. Saat menarik titik di HP, muncul kaca pembesar supaya titik pas.</p>
-                <p class="hint" id="cropStatus">Menunggu foto.</p>
-                <div class="btn-row" style="margin-top:10px;">
-                  <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis (OpenCV)</button>
-                  <button class="btn" id="btnResetCorners">Reset Sudut</button>
-                </div>
-                <div class="btn-row" style="margin-top:8px;">
-                  <button class="btn" id="btnRotateLeft">Putar 90 derajat kiri</button>
-                  <button class="btn" id="btnRotateRight">Putar 90 derajat kanan</button>
-                  <button class="btn small" id="btnRotateFineLeft">-5 derajat</button>
-                  <button class="btn small" id="btnRotateFineRight">+5 derajat</button>
-                </div>
-                <p class="hint" id="cvStatus">OpenCV.js: memuat…</p>
-              </div>
-            </section>
-
-            <!-- LANGKAH 2 -->
-            <section class="card" id="cardProcess" aria-labelledby="hProcess">
-              <div class="card-head">
-                <div class="step-badge">2</div>
-                <div>
-                  <h2 id="hProcess">Luruskan &amp; bersihkan</h2>
-                  <p class="sub">Pre-processing · koreksi perspektif membuang latar belakang dan meluruskan halaman, lalu kontras diubah hitam-putih agar siap dibaca OCR.</p>
-                </div>
-                <span class="status" id="statusProcess">Menunggu foto</span>
-              </div>
-              <div class="btn-row">
-                <button class="btn primary" id="btnWarp" disabled>Terapkan Crop &amp; Luruskan</button>
-                <div class="seg" role="group" aria-label="Mode tampilan hasil">
-                  <button id="modeColor" aria-pressed="true">Warna</button>
-                  <button id="modeBw" aria-pressed="false">Hitam Putih (OCR)</button>
-                </div>
-              </div>
-              <div class="bc-row">
-                <div class="field">
-                  <div class="range-head"><label for="brightRange">Kecerahan</label><output id="brightOut">0</output></div>
-                  <input type="range" id="brightRange" min="-50" max="50" step="5" value="0" />
-                </div>
-                <div class="field">
-                  <div class="range-head"><label for="contrastRange">Kontras</label><output id="contrastOut">0</output></div>
-                  <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
-                </div>
-              </div>
-              <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
-              <div class="stage solid" id="warpStage" hidden>
-                <canvas id="warpCanvas"></canvas>
-              </div>
-              <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
-            </section>
-
-            <!-- LANGKAH 3 -->
-            <section class="card" id="cardOcr" aria-labelledby="hOcr">
-              <div class="card-head">
-                <div class="step-badge">3</div>
-                <div>
-                  <h2 id="hOcr">Ekstrak teks (OCR)</h2>
-                  <p class="sub">Modul Akuisisi &amp; Pengolahan · Tesseract.js membaca teks cetak berbahasa Indonesia dan Inggris. Hasilnya bisa disunting sebelum dibagikan.</p>
-                </div>
-                <span class="status" id="statusOcr">Menunggu hasil luruskan</span>
-              </div>
-              <div class="btn-row">
-                <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
-                <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
-                <button class="btn" id="btnOcrMax" disabled>OCR Maksimal (lebih akurat, lebih lama)</button>
-                <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
-                <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
-              </div>
-              <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
-              <p class="progress-label" id="ocrProgressLabel" hidden></p>
-              <div style="margin-top:12px;">
-                <textarea class="ocr" id="ocrText" placeholder="Hasil OCR tampil di sini dan bisa kamu sunting…" aria-label="Hasil teks OCR, dapat disunting"></textarea>
-              </div>
-              <div class="stat-row">
-                <span id="statChars">0 karakter</span>
-                <span id="statWords">0 kata</span>
-                <span id="statTxtSize">teks: 0 KB</span>
-              </div>
-              <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. Mode ini tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
-            </section>
+      <div class="flow">
+        <!-- LANGKAH 1 -->
+        <section class="card" id="cardCapture" aria-labelledby="hCapture">
+          <div class="card-head">
+            <div class="step-badge">1</div>
+            <div>
+              <h2 id="hCapture">Foto halaman</h2>
+              <p class="sub">Ambil foto dari kamera atau unggah foto yang sudah ada.</p>
+            </div>
+            <span class="status" id="statusCapture">Belum ada foto</span>
           </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnCamera">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Buka Kamera
+            </button>
+            <button class="btn" id="btnUpload">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+              Unggah Foto
+            </button>
+            <button class="btn" id="btnSample">Pakai Foto Contoh</button>
+            <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
+          </div>
+          <div class="stage" id="camStage" hidden>
+            <video id="camVideo" autoplay playsinline muted></video>
+            <div class="btn-row">
+              <button class="btn primary" id="btnSnap">Ambil Foto</button>
+              <button class="btn" id="btnCamStop">Tutup Kamera</button>
+            </div>
+          </div>
+        </section>
 
-          <!-- KOLOM SAMPING -->
-          <div class="stack side">
-            <section class="card" aria-labelledby="hWatermark">
-              <div class="card-head">
-                <div class="step-badge" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/></svg>
-                </div>
-                <div>
-                  <h2 id="hWatermark" style="font-size:16px;">Watermark pemindai</h2>
-                  <p class="sub">Modul Keamanan · nama kamu disisipkan otomatis ke header teks, PDF, dan JPEG hasil unduhan.</p>
-                </div>
-              </div>
+        <!-- LANGKAH 2 -->
+        <section class="card" id="cardProcess" aria-labelledby="hProcess">
+          <div class="card-head">
+            <div class="step-badge">2</div>
+            <div>
+              <h2 id="hProcess">Crop dan luruskan</h2>
+              <p class="sub">Pasang empat titik di sudut halaman, lalu luruskan. Sudut dicari otomatis begitu foto dimuat.</p>
+            </div>
+            <span class="status" id="statusProcess">Menunggu foto</span>
+          </div>
+          <div class="stage" id="cropStage" hidden>
+            <div class="crop-wrap" id="cropWrap">
+              <img id="srcImg" alt="Foto halaman yang akan dipotong" />
+              <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
+                <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                <line id="gridH1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                <line id="gridH2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                <polygon id="cropPoly" fill="rgba(11,122,84,0.14)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+              </svg>
+              <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut 1, kiri atas"><b>1</b></div>
+              <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut 2, kanan atas"><b>2</b></div>
+              <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut 3, kanan bawah"><b>3</b></div>
+              <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut 4, kiri bawah"><b>4</b></div>
+              <div class="edge-handle" data-edge="0" role="slider" tabindex="0" aria-label="Sisi atas, geser untuk mengubah sisi atas"></div>
+              <div class="edge-handle" data-edge="1" role="slider" tabindex="0" aria-label="Sisi kanan, geser untuk mengubah sisi kanan"></div>
+              <div class="edge-handle" data-edge="2" role="slider" tabindex="0" aria-label="Sisi bawah, geser untuk mengubah sisi bawah"></div>
+              <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
+              <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
+            </div>
+            <p class="crop-size" id="cropSize">Ukuran crop: belum ada foto</p>
+            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau crop saat ini. Geser titik, pratinjau ikut berubah.</span></div>
+            <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b> Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
+            <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke sudut halaman. Geser <b>sisi</b> untuk mengubah satu sisi saja, atau geser <b>tengah poligon</b> untuk memindahkan seluruh crop. Saat menarik titik di HP, muncul kaca pembesar supaya titik pas.</p>
+            <p class="hint" id="cropStatus">Menunggu foto.</p>
+            <div class="btn-row">
+              <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis (OpenCV)</button>
+              <button class="btn" id="btnResetCorners">Reset Sudut</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn" id="btnRotateLeft">Putar 90 derajat kiri</button>
+              <button class="btn" id="btnRotateRight">Putar 90 derajat kanan</button>
+              <button class="btn" id="btnRotateFineLeft">-5 derajat</button>
+              <button class="btn" id="btnRotateFineRight">+5 derajat</button>
+            </div>
+            <p class="hint" id="cvStatus">OpenCV.js: memuat…</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnWarp" disabled>Terapkan Crop dan Luruskan</button>
+            <div class="seg" role="group" aria-label="Mode tampilan hasil">
+              <button id="modeColor" aria-pressed="true">Warna</button>
+              <button id="modeBw" aria-pressed="false">Hitam Putih (OCR)</button>
+            </div>
+          </div>
+          <div class="bc-row">
+            <div class="field">
+              <div class="range-head"><label for="brightRange">Kecerahan</label><output id="brightOut">0</output></div>
+              <input type="range" id="brightRange" min="-50" max="50" step="5" value="0" />
+            </div>
+            <div class="field">
+              <div class="range-head"><label for="contrastRange">Kontras</label><output id="contrastOut">0</output></div>
+              <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
+            </div>
+          </div>
+          <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
+          <div class="stage solid" id="warpStage" hidden>
+            <canvas id="warpCanvas"></canvas>
+          </div>
+          <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
+        </section>
+
+        <!-- LANGKAH 3 -->
+        <section class="card" id="cardOcr" aria-labelledby="hOcr">
+          <div class="card-head">
+            <div class="step-badge">3</div>
+            <div>
+              <h2 id="hOcr">Baca teks (OCR)</h2>
+              <p class="sub">Tesseract.js membaca teks cetak bahasa Indonesia dan Inggris. Hasilnya bisa disunting sebelum dibagikan.</p>
+            </div>
+            <span class="status" id="statusOcr">Menunggu hasil luruskan</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
+            <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
+            <button class="btn" id="btnOcrMax" disabled>OCR Maksimal (lebih akurat, lebih lama)</button>
+            <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
+            <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
+          </div>
+          <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
+          <p class="progress-label" id="ocrProgressLabel" hidden></p>
+          <div>
+            <label class="field-label" for="ocrText">Hasil teks OCR, dapat disunting</label>
+            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR tampil di sini dan bisa kamu sunting…"></textarea>
+          </div>
+          <div class="stat-row">
+            <span id="statChars">0 karakter</span>
+            <span id="statWords">0 kata</span>
+            <span id="statTxtSize">teks: 0 KB</span>
+          </div>
+          <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. Mode ini tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
+        </section>
+
+        <!-- LANGKAH 4 -->
+        <section class="card" id="cardResult" aria-labelledby="hResult">
+          <div class="card-head">
+            <div class="step-badge">4</div>
+            <div>
+              <h2 id="hResult">Hasil dan bagikan</h2>
+              <p class="sub">Beri nama pemindai, unduh hasil, lalu kirim sesuai kondisi jaringan.</p>
+            </div>
+          </div>
+          <div class="result-grid">
+            <section class="subcard" aria-labelledby="hWatermark">
+              <h3 id="hWatermark">Nama pemindai</h3>
+              <p class="sub">Nama kamu disisipkan otomatis ke header teks, PDF, dan JPEG hasil unduhan.</p>
               <div class="field">
                 <label for="scannerName">Nama pemindai</label>
                 <input type="text" id="scannerName" placeholder="cth. Helven Marcelyno" autocomplete="name" />
               </div>
-              <p class="hint">Watermark ini penanda kepemilikan hasil pindai, sesuai rencana modul Keamanan di proposal: mencegah penyebaran buku berhak cipta secara massal.</p>
+              <p class="hint">Nama ini penanda kepemilikan hasil pindai, untuk mencegah penyebaran buku berhak cipta secara massal.</p>
             </section>
 
-            <section class="card" aria-labelledby="hHistory">
-              <div class="card-head">
-                <div class="step-badge" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                </div>
-                <div>
-                  <h2 id="hHistory" style="font-size:16px;">Riwayat pindai</h2>
-                  <p class="sub">Tersimpan di browser ini, maksimal 10 hasil terakhir. Ketuk satu riwayat untuk memuatnya lagi.</p>
-                </div>
-              </div>
-              <p class="hint" id="historyEmpty">Belum ada riwayat. Jalankan OCR untuk menyimpan hasil pertama.</p>
-              <div class="hist-list" id="historyList"></div>
-              <div class="btn-row" style="margin-top:12px;">
-                <button class="btn small" id="btnHistoryClear" disabled>Hapus Semua Riwayat</button>
-              </div>
-            </section>
-
-            <section class="card" aria-labelledby="hCompress">
-              <div class="card-head">
-                <div class="step-badge" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
-                </div>
-                <div>
-                  <h2 id="hCompress" style="font-size:16px;">Kompresi &amp; hasil akhir</h2>
-                  <p class="sub">Modul Kompresi · foto asli menjadi JPEG kecil sebagai cadangan visual, teks disimpan murni dalam hitungan KB.</p>
-                </div>
-              </div>
-              <div class="field" style="margin-bottom:12px;">
+            <section class="subcard" aria-labelledby="hCompress">
+              <h3 id="hCompress">Kompresi dan hasil akhir</h3>
+              <p class="sub">Foto asli menjadi JPEG kecil sebagai cadangan visual, teks disimpan murni dalam hitungan KB.</p>
+              <div class="field">
                 <div class="range-head"><label for="qualityRange">Kualitas JPEG cadangan</label><output id="qualityOut">60%</output></div>
                 <input type="range" id="qualityRange" min="20" max="95" step="5" value="60" />
               </div>
-              <div class="field" style="margin-bottom:6px;">
+              <div class="field">
                 <label for="widthSelect">Lebar maks. JPEG</label>
                 <select id="widthSelect">
                   <option value="0">Ukuran hasil luruskan (asli)</option>
@@ -247,23 +218,16 @@
                 <tr><td>Teks (.txt, termasuk watermark)</td><td id="sizeTxt">—</td></tr>
                 <tr><td><b>Paket terkirim (JPEG + teks)</b></td><td id="sizeTotal">—</td></tr>
               </table>
-              <div class="btn-row" style="margin-top:14px;">
-                <button class="btn small" id="btnDlJpeg" disabled>Unduh JPEG</button>
-                <button class="btn small" id="btnDlTxt" disabled>Unduh .txt</button>
-                <button class="btn small" id="btnDlPdf" disabled>Unduh PDF</button>
+              <div class="btn-row">
+                <button class="btn" id="btnDlJpeg" disabled>Unduh JPEG</button>
+                <button class="btn" id="btnDlTxt" disabled>Unduh .txt</button>
+                <button class="btn" id="btnDlPdf" disabled>Unduh PDF</button>
               </div>
             </section>
 
-            <section class="card" aria-labelledby="hDist">
-              <div class="card-head">
-                <div class="step-badge" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                </div>
-                <div>
-                  <h2 id="hDist" style="font-size:16px;">Distribusi</h2>
-                  <p class="sub">Modul Distribusi · sistem mengecek kondisi jaringan dulu, baru memutuskan isi kiriman.</p>
-                </div>
-              </div>
+            <section class="subcard" aria-labelledby="hDist">
+              <h3 id="hDist">Kirim sesuai jaringan</h3>
+              <p class="sub">Sistem mengecek kondisi jaringan dulu, baru memutuskan isi kiriman.</p>
               <dl class="kv">
                 <div><dt>Status koneksi</dt><dd id="kvOnline">—</dd></div>
                 <div><dt>Tipe efektif</dt><dd id="kvType">—</dd></div>
@@ -274,138 +238,39 @@
                 <b id="decisionTitle">Menunggu pemeriksaan…</b>
                 <span id="decisionText">Tekan Tes Jaringan untuk mengukur latensi.</span>
               </div>
-              <div class="btn-row" style="margin-top:14px;">
+              <div class="btn-row">
                 <button class="btn" id="btnPing">Tes Jaringan</button>
                 <button class="btn primary" id="btnShare" disabled>Bagikan Hasil</button>
                 <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim via Email</a>
               </div>
-              <p class="hint">Jaringan lambat: hanya teks yang dikirim, transfer nyaris instan. Jaringan stabil: teks dan JPEG cadangan dikirim bersamaan. Persis logika di Bagian 3 proposal.</p>
+              <p class="hint">Jaringan lambat: hanya teks yang dikirim, transfer nyaris instan. Jaringan stabil: teks dan JPEG cadangan dikirim bersamaan.</p>
+            </section>
+
+            <section class="subcard" aria-labelledby="hHistory">
+              <h3 id="hHistory">Riwayat pindai</h3>
+              <p class="sub">Tersimpan di browser ini, maksimal 10 hasil terakhir. Ketuk satu riwayat untuk memuatnya lagi.</p>
+              <p class="hint" id="historyEmpty">Belum ada riwayat. Jalankan OCR untuk menyimpan hasil pertama.</p>
+              <div class="hist-list" id="historyList"></div>
+              <div class="btn-row">
+                <button class="btn" id="btnHistoryClear" disabled>Hapus Semua Riwayat</button>
+              </div>
             </section>
           </div>
-        </div>
-      </section>
-
-      <!-- ================= ARSITEKTUR ================= -->
-      <section id="viewArch" class="arch" hidden>
-        <div class="intro">
-          <h1>Arsitektur LensaTeks</h1>
-          <p>Sesuai Bagian 3 dan 4 proposal: seluruh pemrosesan berjalan di sisi klien (browser HP), tanpa aplikasi yang perlu diinstal dan tanpa server untuk prototipe ini.</p>
-        </div>
-
-        <h2 class="sec">Alur data sistem</h2>
-        <p class="sec-sub">Dari bitmap mentah sensor kamera sampai paket teks kilobyte yang siap dikirim, mengikuti gambaran sistem di proposal.</p>
-        <div class="flow">
-          <div class="flow-node">
-            <span class="tag">A · Input</span>
-            <h3>Foto halaman</h3>
-            <p>Kamera smartphone menangkap gambar bitmap mentah halaman buku atau slide lewat API kamera browser.</p>
-          </div>
-          <div class="arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16m0 0l-6-6m6 6l6-6"/></svg></div>
-          <div class="flow-node">
-            <span class="tag">B · Pre-processing</span>
-            <h3>Crop &amp; luruskan</h3>
-            <p>Deteksi tepi kertas (Canny + kontur), koreksi perspektif membuang latar, lalu grayscale dan ambang Otsu menaikkan kontras.</p>
-          </div>
-          <div class="arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16m0 0l-6-6m6 6l6-6"/></svg></div>
-          <div class="flow-node">
-            <span class="tag">C · Ekstraksi</span>
-            <h3>OCR jadi teks</h3>
-            <p>Mesin OCR membaca gambar bersih dan menghasilkan data teks (string) bahasa Indonesia dan Inggris, bisa disunting pengguna.</p>
-          </div>
-          <div class="arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16m0 0l-6-6m6 6l6-6"/></svg></div>
-          <div class="flow-node">
-            <span class="tag">D · Kompresi</span>
-            <h3>Pisah dua keluaran</h3>
-            <p>Sistem memecah hasil menjadi dua berkas dengan ukuran yang jauh berbeda.</p>
-            <div class="split">
-              <div class="flow-node"><h3>JPEG cadangan</h3><p>Foto dirender ulang lewat canvas menjadi JPEG resolusi rendah.</p></div>
-              <div class="flow-node"><h3>Teks murni</h3><p>.txt atau .pdf berisi karakter saja, ukurannya hanya beberapa KB.</p></div>
-            </div>
-          </div>
-          <div class="arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16m0 0l-6-6m6 6l6-6"/></svg></div>
-          <div class="flow-node">
-            <span class="tag">E · Distribusi + Keamanan</span>
-            <h3>Kirim sesuai jaringan</h3>
-            <p>Teks disisipi watermark nama pemindai. Sistem mengecek latensi jaringan: lambat, hanya teks yang dikirim ke email atau grup tugas; stabil, teks dan JPEG dikirim bersamaan.</p>
-          </div>
-        </div>
-
-        <h2 class="sec">Teknologi per modul</h2>
-        <p class="sec-sub">Usulan solusi teknis Bagian 4 proposal, diwujudkan dengan pustaka JavaScript yang berjalan di sisi klien.</p>
-        <div class="table-scroll">
-          <table class="data">
-            <thead><tr><th>Modul</th><th>Teknik di proposal</th><th>Implementasi di prototipe ini</th></tr></thead>
-            <tbody>
-              <tr>
-                <td class="mod">Akuisisi &amp; Pengolahan</td>
-                <td>API bawaan browser untuk kamera; library pemrosesan visual dan OCR berbasis JavaScript di sisi klien.</td>
-                <td><code>getUserMedia</code> (MediaDevices API) untuk kamera; <code>OpenCV.js</code> untuk deteksi tepi dan auto-crop, dengan koreksi perspektif homografi sebagai cadangan; <code>Tesseract.js</code> untuk OCR bahasa <code>ind + eng</code>.</td>
-              </tr>
-              <tr>
-                <td class="mod">Kompresi</td>
-                <td>Elemen canvas standar web merender ulang foto menjadi berkas terkompresi; teks disimpan dalam format karakter standar yang ringan.</td>
-                <td><code>Canvas API</code> + <code>toBlob('image/jpeg', kualitas)</code> dengan kualitas dan lebar yang bisa diatur; teks diekspor sebagai <code>.txt</code> dan PDF lewat <code>jsPDF</code>; perbandingan ukuran ditampilkan real-time.</td>
-              </tr>
-              <tr>
-                <td class="mod">Distribusi</td>
-                <td>Fitur deteksi status jaringan pada browser; jika lambat, pengiriman diprioritaskan ke berkas teks.</td>
-                <td><code>Network Information API</code> (<code>navigator.connection</code>: effectiveType, downlink, RTT) ditambah tes ping latensi; pengiriman lewat <code>Web Share API</code> dan <code>mailto:</code>.</td>
-              </tr>
-              <tr>
-                <td class="mod">Keamanan</td>
-                <td>Penyisipan watermark atau metadata kepemilikan dengan library pengolah dokumen standar.</td>
-                <td>Nama pemindai disisipkan otomatis sebagai header dokumen .txt, header dan footer PDF, dan strip watermark tercetak pada JPEG hasil unduhan.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h2 class="sec">Lapisan arsitektur</h2>
-        <p class="sec-sub">Single-page application (SPA) statis: satu berkas HTML yang bisa di-host di hosting statis mana pun, dibuka dari browser HP, dan seluruh komputasi terjadi di perangkat pengguna.</p>
-        <div class="layers">
-          <div class="flow-node">
-            <span class="tag">Lapisan presentasi</span>
-            <h3>Antarmuka web responsif</h3>
-            <p>HTML, CSS, dan JavaScript vanilla. Alur bertahap: ambil foto, luruskan, OCR, kompres, bagikan. Berjalan sama di HP dan desktop.</p>
-          </div>
-          <div class="flow-node">
-            <span class="tag">Lapisan pemrosesan</span>
-            <h3>Mesin di browser</h3>
-            <p>OpenCV.js dan Tesseract.js berjalan sebagai Web Worker / WebAssembly di perangkat, jadi foto tidak pernah meninggalkan HP selama pemrosesan.</p>
-          </div>
-          <div class="flow-node">
-            <span class="tag">Lapisan data</span>
-            <h3>State di memori</h3>
-            <p>Gambar, sudut crop, dan teks hidup sebagai objek canvas dan string di memori sesi. Keluaran akhir berupa berkas unduhan (.txt, .pdf, .jpg), bukan basis data.</p>
-          </div>
-        </div>
-        <div class="note-box"><b>Catatan jujur soal cakupan:</b> proposal Bagian 4 menyebut enkripsi di sisi server. Prototipe ini belum punya server, jadi bagian itu adalah rencana pengembangan berikutnya. Yang sudah berjalan penuh di sini: akuisisi, auto-crop, OCR, kompresi, logika distribusi berbasis kondisi jaringan, dan watermark.</div>
-
-        <h2 class="sec">Rencana sprint</h2>
-        <p class="sec-sub">Dari Bagian 5 proposal. Status menunjukkan posisi prototipe ini terhadap target tiap checkpoint.</p>
-        <div class="table-scroll">
-          <table class="data">
-            <thead><tr><th>Checkpoint</th><th>Minggu</th><th>Target</th><th>Status prototipe</th></tr></thead>
-            <tbody>
-              <tr><td class="mod">Proposal</td><td>4</td><td>Finalisasi proposal, purwarupa UI/UX awal, pengaturan repositori Git.</td><td>Dokumen selesai; prototipe fungsional ini menggantikan purwarupa UI awal.</td></tr>
-              <tr><td class="mod">Sprint 1</td><td>11</td><td>Modul Akuisisi kamera, auto-crop (OpenCV), integrasi dasar Tesseract OCR beroperasi.</td><td>Selesai di prototipe ini: kamera, unggah, auto-crop OpenCV + crop manual, OCR ind+eng.</td></tr>
-              <tr><td class="mod">Sprint 2</td><td>13</td><td>Modul Kompresi JPEG cadangan dan modul Distribusi (deteksi sinyal lemah).</td><td>Selesai di prototipe ini: kompresi canvas dengan panel perbandingan ukuran, deteksi jaringan + logika kirim teks saja.</td></tr>
-              <tr><td class="mod">Presentasi Final</td><td>14</td><td>Modul Keamanan (watermark), testing, laporan akhir, video demo, peluncuran.</td><td>Watermark selesai; testing di perangkat nyata dan video demo menyusul.</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h2 class="sec">Tim</h2>
-        <p class="sec-sub">Kelompok 1 · Tugas Besar Sistem Multimedia (CBK2CAB3) · Proposal 18 November 2026 · Ide 6 SnapToDoc.</p>
-        <div class="team">
-          <span>Helven Marcelyno Aldy Dwy Anggara</span>
-          <span>Fitriani Latifah</span>
-          <span>Muhammad Ariq Wira Buana</span>
-          <span>Azril Maulana</span>
-          <span>Ahmad Surur Fajry</span>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
+
+    <footer class="site-footer">
+      <p><b>LensaTeks</b>, Kelompok 1, Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.</p>
+      <p>Helven Marcelyno Aldy Dwy Anggara, Fitriani Latifah, Muhammad Ariq Wira Buana, Azril Maulana, Ahmad Surur Fajry.</p>
+    </footer>
+
+    <div class="action-bar" id="actionBar">
+      <div class="action-bar-in">
+        <span id="actionBarLabel">Langkah 1: ambil foto halaman</span>
+        <button class="btn primary" id="actionBarBtn" type="button">Buka Kamera</button>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status"></div>
 
