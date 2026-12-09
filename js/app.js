@@ -8,7 +8,7 @@
       fileInput: $('fileInput'), camStage: $('camStage'), camVideo: $('camVideo'),
       btnSnap: $('btnSnap'), btnCamStop: $('btnCamStop'),
       cropStage: $('cropStage'), cropWrap: $('cropWrap'), srcImg: $('srcImg'),
-      cropPoly: $('cropPoly'), cvStatus: $('cvStatus'),
+      cropSvg: $('cropSvg'), cropPoly: $('cropPoly'), cvStatus: $('cvStatus'),
       btnAutoCrop: $('btnAutoCrop'), btnResetCorners: $('btnResetCorners'),
       cardCapture: $('cardCapture'), statusCapture: $('statusCapture'),
       btnWarp: $('btnWarp'), warpStage: $('warpStage'), warpCanvas: $('warpCanvas'),
@@ -301,14 +301,13 @@
     function drawCropOverlay() {
       if (!state.corners) return;
       const w = state.srcCanvas.width, h = state.srcCanvas.height;
-      els.cropPoly.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      if (els.cropSvg) els.cropSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       els.cropPoly.setAttribute('points', state.corners.map(p => p.x + ',' + p.y).join(' '));
       const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
       const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
       const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
       const setLine = (el, x1, y1, x2, y2) => {
         if (!el) return;
-        el.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
         el.setAttribute('x1', x1); el.setAttribute('y1', y1);
         el.setAttribute('x2', x2); el.setAttribute('y2', y2);
       };
