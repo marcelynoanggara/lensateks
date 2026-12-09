@@ -17,7 +17,7 @@
       <div class="topbar-in">
         <div class="brand">
           <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M9 12.5h14M9 17h14M9 21.5h8" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
           </svg>
           <div>
@@ -86,8 +86,9 @@
                 <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridH1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridH2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                <polygon id="cropPoly" fill="rgba(11,122,84,0.14)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+                <polygon id="cropPoly" fill="rgba(128,128,128,0.12)" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
               </svg>
+              <div class="frame-marks" aria-hidden="true"><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span><span class="scan-line"></span></div>
               <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut 1, kiri atas"><b>1</b></div>
               <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut 2, kanan atas"><b>2</b></div>
               <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut 3, kanan bawah"><b>3</b></div>
@@ -134,7 +135,7 @@
           </div>
           <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
           <div class="stage solid" id="warpStage" hidden>
-            <canvas id="warpCanvas"></canvas>
+            <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
           </div>
           <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
           <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut ke Baca Teks</button>

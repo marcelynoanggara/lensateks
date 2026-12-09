@@ -315,7 +315,7 @@
       const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
       const x0 = Math.max(0, Math.min.apply(null, xs)), y0 = Math.max(0, Math.min.apply(null, ys));
       const x1 = Math.min(state.srcCanvas.width, Math.max.apply(null, xs)), y1 = Math.min(state.srcCanvas.height, Math.max.apply(null, ys));
-      ctx.fillStyle = '#e9efe9'; ctx.fillRect(0, 0, els.cropThumb.width, els.cropThumb.height);
+      ctx.fillStyle = '#EFEFEA'; ctx.fillRect(0, 0, els.cropThumb.width, els.cropThumb.height);
       if (x1 > x0 && y1 > y0) {
         try { ctx.drawImage(state.srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, els.cropThumb.width, els.cropThumb.height); } catch (e) {}
       }
@@ -376,7 +376,7 @@
       try {
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 120, 120);
         ctx.drawImage(state.srcCanvas, sx, sy, s, s, 0, 0, 120, 120);
-        ctx.strokeStyle = '#0b7a54'; ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(60, 120); ctx.moveTo(0, 60); ctx.lineTo(120, 60); ctx.stroke();
       } catch (e) {}
     }
