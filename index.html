@@ -85,10 +85,10 @@
                   <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
                     <polygon id="cropPoly" fill="rgba(11,122,84,0.14)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
                   </svg>
-                  <div class="handle" data-i="0" role="slider" aria-label="Sudut kiri atas"></div>
-                  <div class="handle" data-i="1" role="slider" aria-label="Sudut kanan atas"></div>
-                  <div class="handle" data-i="2" role="slider" aria-label="Sudut kanan bawah"></div>
-                  <div class="handle" data-i="3" role="slider" aria-label="Sudut kiri bawah"></div>
+                  <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut kiri atas"></div>
+                  <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut kanan atas"></div>
+                  <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut kanan bawah"></div>
+                  <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut kiri bawah"></div>
                 </div>
                 <p class="hint">Geser <b>empat titik hijau</b> ke sudut-sudut halaman, atau biarkan sistem mendeteksinya otomatis.</p>
                 <div class="btn-row" style="margin-top:10px;">
@@ -119,7 +119,7 @@
               <div class="stage solid" id="warpStage" hidden>
                 <canvas id="warpCanvas"></canvas>
               </div>
-              <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang Otsu dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
+              <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
             </section>
 
             <!-- LANGKAH 3 -->
@@ -167,6 +167,23 @@
                 <input type="text" id="scannerName" placeholder="cth. Helven Marcelyno" autocomplete="name" />
               </div>
               <p class="hint">Watermark ini penanda kepemilikan hasil pindai, sesuai rencana modul Keamanan di proposal: mencegah penyebaran buku berhak cipta secara massal.</p>
+            </section>
+
+            <section class="card" aria-labelledby="hHistory">
+              <div class="card-head">
+                <div class="step-badge" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <div>
+                  <h2 id="hHistory" style="font-size:16px;">Riwayat pindai</h2>
+                  <p class="sub">Tersimpan di browser ini, maksimal 10 hasil terakhir. Ketuk satu riwayat untuk memuatnya lagi.</p>
+                </div>
+              </div>
+              <p class="hint" id="historyEmpty">Belum ada riwayat. Jalankan OCR untuk menyimpan hasil pertama.</p>
+              <div class="hist-list" id="historyList"></div>
+              <div class="btn-row" style="margin-top:12px;">
+                <button class="btn small" id="btnHistoryClear" disabled>Hapus Semua Riwayat</button>
+              </div>
             </section>
 
             <section class="card" aria-labelledby="hCompress">
