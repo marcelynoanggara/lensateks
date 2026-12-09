@@ -28,7 +28,15 @@
       btnPing: $('btnPing'), btnShare: $('btnShare'), btnMailto: $('btnMailto'),
       toast: $('toast'),
       historyList: $('historyList'), historyEmpty: $('historyEmpty'),
-      btnHistoryClear: $('btnHistoryClear'), opencvScript: $('opencvScript')
+      btnHistoryClear: $('btnHistoryClear'), opencvScript: $('opencvScript'),
+      cropStatus: $('cropStatus'), cropSize: $('cropSize'), cropThumb: $('cropThumb'),
+      loupe: $('loupe'), loupeCanvas: $('loupeCanvas'), loupeLabel: $('loupeLabel'),
+      gridV1: $('gridV1'), gridV2: $('gridV2'), gridH1: $('gridH1'), gridH2: $('gridH2'),
+      btnRotateLeft: $('btnRotateLeft'), btnRotateRight: $('btnRotateRight'),
+      btnRotateFineLeft: $('btnRotateFineLeft'), btnRotateFineRight: $('btnRotateFineRight'),
+      brightRange: $('brightRange'), brightOut: $('brightOut'),
+      contrastRange: $('contrastRange'), contrastOut: $('contrastOut'),
+      btnOcrAccurate: $('btnOcrAccurate')
     };
 
     const state = {
@@ -44,7 +52,10 @@
       lastPing: null,
       netClass: 'unknown',     // 'good' | 'slow' | 'off'
       srcImgUrl: null,
-      ocrConfidence: null
+      ocrConfidence: null,
+      bright: 0,
+      contrast: 0,
+      warpAdj: null
     };
 
     let toastTimer = null;
@@ -79,7 +90,7 @@
     els.tabArch.addEventListener('click', () => showView('arch'));
 
     /* ================= SUMBER FOTO ================= */
-    function setSourceFromCanvas(canvas, bytes, label) {
+    function setSourceFromCanvas(canvas, bytes, label, opts) {
       state.srcCanvas.width = canvas.width;
       state.srcCanvas.height = canvas.height;
       state.srcCanvas.getContext('2d').drawImage(canvas, 0, 0);
@@ -97,13 +108,38 @@
       els.warpStage.hidden = true;
       els.btnWarp.disabled = false;
       els.btnOcr.disabled = true;
+      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
       els.cardCapture.classList.add('done');
       els.statusCapture.textContent = label + ' · ' + fmtBytes(bytes);
       els.cardProcess.classList.remove('done');
       els.statusProcess.textContent = 'Siap diluruskan';
       els.cardOcr.classList.remove('done');
       els.statusOcr.textContent = 'Menunggu hasil luruskan';
+      state.warpAdj = null;
       refreshOutputs();
+      if (opts && opts.skipAuto) {
+        els.cropStatus.textContent = 'Sudut halaman sudah pas di foto contoh. Geser titik kalau kurang pas.';
+      } else {
+        scheduleAutoDetect();
+      }
+    }
+
+    let autoDetectTries = 0;
+    function scheduleAutoDetect() {
+      autoDetectTries = 0;
+      els.cropStatus.textContent = 'Mendeteksi sudut halaman otomatis…';
+      const poll = setInterval(() => {
+        autoDetectTries++;
+        if (cvReady) {
+          clearInterval(poll);
+          runAutoCrop();
+          return;
+        }
+        if (autoDetectTries >= 12) {
+          clearInterval(poll);
+          els.cropStatus.textContent = 'OpenCV belum siap, geser empat titik secara manual atau tekan Deteksi Sudut Otomatis.';
+        }
+      }, 600);
     }
 
     els.btnUpload.addEventListener('click', () => els.fileInput.click());
@@ -211,7 +247,7 @@
       const rot = (px, py) => ({ x: cx + px * cos - py * sin, y: cy + px * sin + py * cos });
       const corners = [rot(-pw / 2, -ph / 2), rot(pw / 2, -ph / 2), rot(pw / 2, ph / 2), rot(-pw / 2, ph / 2)];
       c.toBlob((b) => {
-        setSourceFromCanvas(c, b ? b.size : 0, 'Foto contoh');
+        setSourceFromCanvas(c, b ? b.size : 0, 'Foto contoh', { skipAuto: true });
         state.corners = corners;
         drawCropOverlay();
         els.cropStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -242,22 +278,98 @@
     }
     els.btnResetCorners.addEventListener('click', resetCorners);
 
+    function cropDims() {
+      if (!state.corners) return null;
+      const c = state.corners;
+      return {
+        w: Math.round(Math.max(dist(c[0], c[1]), dist(c[3], c[2]))),
+        h: Math.round(Math.max(dist(c[0], c[3]), dist(c[1], c[2])))
+      };
+    }
+    function updateCropThumb() {
+      if (!els.cropThumb || !state.srcCanvas.width || !state.corners) return;
+      const ctx = els.cropThumb.getContext('2d');
+      if (!ctx) return;
+      const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
+      const x0 = Math.max(0, Math.min.apply(null, xs)), y0 = Math.max(0, Math.min.apply(null, ys));
+      const x1 = Math.min(state.srcCanvas.width, Math.max.apply(null, xs)), y1 = Math.min(state.srcCanvas.height, Math.max.apply(null, ys));
+      ctx.fillStyle = '#e9efe9'; ctx.fillRect(0, 0, els.cropThumb.width, els.cropThumb.height);
+      if (x1 > x0 && y1 > y0) {
+        try { ctx.drawImage(state.srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, els.cropThumb.width, els.cropThumb.height); } catch (e) {}
+      }
+    }
     function drawCropOverlay() {
       if (!state.corners) return;
       const w = state.srcCanvas.width, h = state.srcCanvas.height;
       els.cropPoly.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       els.cropPoly.setAttribute('points', state.corners.map(p => p.x + ',' + p.y).join(' '));
+      const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
+      const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+      const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+      const setLine = (el, x1, y1, x2, y2) => {
+        if (!el) return;
+        el.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        el.setAttribute('x1', x1); el.setAttribute('y1', y1);
+        el.setAttribute('x2', x2); el.setAttribute('y2', y2);
+      };
+      setLine(els.gridV1, minX + (maxX - minX) / 3, minY, minX + (maxX - minX) / 3, maxY);
+      setLine(els.gridV2, minX + 2 * (maxX - minX) / 3, minY, minX + 2 * (maxX - minX) / 3, maxY);
+      setLine(els.gridH1, minX, minY + (maxY - minY) / 3, maxX, minY + (maxY - minY) / 3);
+      setLine(els.gridH2, minX, minY + 2 * (maxY - minY) / 3, maxX, minY + 2 * (maxY - minY) / 3);
       document.querySelectorAll('.handle').forEach((hd) => {
         const p = state.corners[Number(hd.dataset.i)];
         hd.style.left = (p.x / w * 100) + '%';
         hd.style.top = (p.y / h * 100) + '%';
       });
+      const mids = [
+        { x: (state.corners[0].x + state.corners[1].x) / 2, y: (state.corners[0].y + state.corners[1].y) / 2 },
+        { x: (state.corners[1].x + state.corners[2].x) / 2, y: (state.corners[1].y + state.corners[2].y) / 2 },
+        { x: (state.corners[2].x + state.corners[3].x) / 2, y: (state.corners[2].y + state.corners[3].y) / 2 },
+        { x: (state.corners[3].x + state.corners[0].x) / 2, y: (state.corners[3].y + state.corners[0].y) / 2 }
+      ];
+      document.querySelectorAll('.edge-handle').forEach((hd) => {
+        const p = mids[Number(hd.dataset.edge)];
+        hd.style.left = (p.x / w * 100) + '%';
+        hd.style.top = (p.y / h * 100) + '%';
+      });
+      const d = cropDims();
+      if (els.cropSize && d) els.cropSize.textContent = 'Ukuran crop: ' + d.w + ' x ' + d.h + ' px';
+      updateCropThumb();
+    }
+    function showLoupe(ev, idx) {
+      if (!els.loupe || !els.loupeCanvas || !state.corners || !state.srcCanvas.width) return;
+      const labels = ['1, Kiri Atas', '2, Kanan Atas', '3, Kanan Bawah', '4, Kiri Bawah'];
+      const p = state.corners[idx];
+      const wrapRect = els.cropWrap.getBoundingClientRect();
+      const px = (ev.clientX - wrapRect.left) / wrapRect.width * wrapRect.width;
+      const py = (ev.clientY - wrapRect.top) / wrapRect.height * wrapRect.height;
+      els.loupe.hidden = false;
+      els.loupe.style.left = Math.min(Math.max(px - 66, 0), Math.max(0, wrapRect.width - 132)) + 'px';
+      els.loupe.style.top = Math.min(Math.max(py - 168, 0), Math.max(0, wrapRect.height - 150)) + 'px';
+      if (els.loupeLabel) els.loupeLabel.textContent = labels[idx] || '';
+      const ctx = els.loupeCanvas.getContext('2d');
+      if (!ctx) return;
+      const s = 90;
+      const sx = Math.min(Math.max(p.x - s / 2, 0), Math.max(0, state.srcCanvas.width - s));
+      const sy = Math.min(Math.max(p.y - s / 2, 0), Math.max(0, state.srcCanvas.height - s));
+      try {
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 120, 120);
+        ctx.drawImage(state.srcCanvas, sx, sy, s, s, 0, 0, 120, 120);
+        ctx.strokeStyle = '#0b7a54'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(60, 120); ctx.moveTo(0, 60); ctx.lineTo(120, 60); ctx.stroke();
+      } catch (e) {}
+    }
+    function hideLoupe() { if (els.loupe) els.loupe.hidden = true; }
+    function maybeRefreshWarp() {
+      if (!state.warpColor || !state.corners) return;
+      try { doWarp(false); } catch (e) {}
     }
     els.srcImg.addEventListener('load', drawCropOverlay);
 
     document.querySelectorAll('.handle').forEach((hd) => {
       hd.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         hd.setPointerCapture(e.pointerId);
         const idx = Number(hd.dataset.i);
         const move = (ev) => {
@@ -267,17 +379,109 @@
           state.corners[idx].x = Math.min(Math.max(nx, 0), state.srcCanvas.width);
           state.corners[idx].y = Math.min(Math.max(ny, 0), state.srcCanvas.height);
           drawCropOverlay();
+          showLoupe(ev, idx);
         };
         const up = () => {
           hd.removeEventListener('pointermove', move);
           hd.removeEventListener('pointerup', up);
           hd.removeEventListener('pointercancel', up);
+          hideLoupe();
+          maybeRefreshWarp();
         };
         hd.addEventListener('pointermove', move);
         hd.addEventListener('pointerup', up);
         hd.addEventListener('pointercancel', up);
       });
     });
+
+    // Geser sisi: dua titik ujung sisi ikut bergerak sejajar.
+    const edgePairs = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    document.querySelectorAll('.edge-handle').forEach((hd) => {
+      hd.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hd.setPointerCapture(e.pointerId);
+        const pair = edgePairs[Number(hd.dataset.edge)];
+        let lastX = e.clientX, lastY = e.clientY;
+        const move = (ev) => {
+          const rect = els.srcImg.getBoundingClientRect();
+          const dx = (ev.clientX - lastX) / rect.width * state.srcCanvas.width;
+          const dy = (ev.clientY - lastY) / rect.height * state.srcCanvas.height;
+          lastX = ev.clientX; lastY = ev.clientY;
+          pair.forEach((idx) => {
+            state.corners[idx].x = Math.min(Math.max(state.corners[idx].x + dx, 0), state.srcCanvas.width);
+            state.corners[idx].y = Math.min(Math.max(state.corners[idx].y + dy, 0), state.srcCanvas.height);
+          });
+          drawCropOverlay();
+        };
+        const up = () => {
+          hd.removeEventListener('pointermove', move);
+          hd.removeEventListener('pointerup', up);
+          hd.removeEventListener('pointercancel', up);
+          maybeRefreshWarp();
+        };
+        hd.addEventListener('pointermove', move);
+        hd.addEventListener('pointerup', up);
+        hd.addEventListener('pointercancel', up);
+      });
+    });
+
+    // Geser tengah poligon: seluruh crop berpindah.
+    els.cropWrap.addEventListener('pointerdown', (e) => {
+      if (!state.corners || !state.srcCanvas.width) return;
+      if (e.target.closest('.handle, .edge-handle')) return;
+      e.preventDefault();
+      const rect = els.srcImg.getBoundingClientRect();
+      let lastX = e.clientX, lastY = e.clientY;
+      const start = state.corners.map(p => ({ x: p.x, y: p.y }));
+      const move = (ev) => {
+        const dx = (ev.clientX - lastX) / rect.width * state.srcCanvas.width;
+        const dy = (ev.clientY - lastY) / rect.height * state.srcCanvas.height;
+        lastX = ev.clientX; lastY = ev.clientY;
+        const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
+        const cx = Math.min(0, Math.min.apply(null, xs)) * -1;
+        const maxDx = Math.max(0, state.srcCanvas.width - Math.max.apply(null, xs));
+        const minDx = -Math.min.apply(null, xs);
+        const minDy = -Math.min.apply(null, ys);
+        const maxDy = Math.max(0, state.srcCanvas.height - Math.max.apply(null, ys));
+        const useDx = Math.min(Math.max(dx, minDx), maxDx);
+        const useDy = Math.min(Math.max(dy, minDy), maxDy);
+        state.corners.forEach((p, i) => { p.x = start[i].x + 0; p.x = Math.min(Math.max(p.x + useDx, 0), state.srcCanvas.width); p.y = Math.min(Math.max(p.y + useDy, 0), state.srcCanvas.height); });
+        // Koreksi: hitung dari posisi awal agar tidak menumpuk.
+        const totalDx = state.corners[0].x - start[0].x, totalDy = state.corners[0].y - start[0].y;
+        state.corners.forEach((p, i) => { p.x = start[i].x + totalDx; p.y = start[i].y + totalDy; });
+        drawCropOverlay();
+      };
+      const up = (ev) => {
+        els.cropWrap.removeEventListener('pointermove', move);
+        els.cropWrap.removeEventListener('pointerup', up);
+        els.cropWrap.removeEventListener('pointercancel', up);
+        maybeRefreshWarp();
+      };
+      els.cropWrap.addEventListener('pointermove', move);
+      els.cropWrap.addEventListener('pointerup', up);
+      els.cropWrap.addEventListener('pointercancel', up);
+    });
+
+    // Putar foto: canvas diputar, sudut kembali ke bingkai penuh.
+    function rotateSource(deg) {
+      if (!state.srcCanvas.width) { toast('Ambil foto dulu.'); return; }
+      const rad = deg * Math.PI / 180;
+      const w = state.srcCanvas.width, h = state.srcCanvas.height;
+      const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+      const nw = Math.round(w * cos + h * sin), nh = Math.round(w * sin + h * cos);
+      const c = document.createElement('canvas'); c.width = nw; c.height = nh;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, nw, nh);
+      x.translate(nw / 2, nh / 2); x.rotate(rad);
+      x.drawImage(state.srcCanvas, -w / 2, -h / 2);
+      setSourceFromCanvas(c, state.origBytes, 'Foto diputar');
+      toast('Foto diputar ' + deg + ' derajat. Sudut direset ke bingkai penuh.');
+    }
+    els.btnRotateLeft.addEventListener('click', () => rotateSource(-90));
+    els.btnRotateRight.addEventListener('click', () => rotateSource(90));
+    els.btnRotateFineLeft.addEventListener('click', () => rotateSource(-5));
+    els.btnRotateFineRight.addEventListener('click', () => rotateSource(5));
 
     // Keyboard: panah menggeser sudut, Shift = 1 px, tanpa Shift = 10 px.
     document.querySelectorAll('.handle').forEach((hd) => {
@@ -324,6 +528,12 @@
       const tr = pts[diff.indexOf(Math.max.apply(null, diff))];
       const bl = pts[diff.indexOf(Math.min.apply(null, diff))];
       return [tl, tr, br, bl];
+    }
+    function runAutoCrop() {
+      if (!state.srcCanvas.width) { toast('Ambil foto dulu.'); return false; }
+      if (!cvReady) { toast('OpenCV belum siap. Atur empat titik secara manual, hasilnya sama.'); return false; }
+      els.btnAutoCrop.click();
+      return true;
     }
     els.btnAutoCrop.addEventListener('click', () => {
       if (!state.srcCanvas.width) { toast('Ambil foto dulu.'); return; }
@@ -407,11 +617,14 @@
         if (best && bestArea > dw * dh * 0.15) {
           state.corners = orderPoints(best.map((p) => ({ x: p.x / detScale, y: p.y / detScale })));
           drawCropOverlay();
+          els.cropStatus.textContent = 'Sudut terdeteksi otomatis, geser titik kalau kurang pas.';
           toast('Sudut halaman terdeteksi. Periksa titiknya, lalu Terapkan Crop.');
         } else {
+          els.cropStatus.textContent = 'Tidak terdeteksi jelas, geser empat titik.';
           toast('Tepi halaman tidak ditemukan jelas. Geser empat titik secara manual.');
         }
       } catch (err) {
+        els.cropStatus.textContent = 'Deteksi otomatis gagal, geser empat titik secara manual.';
         toast('Deteksi otomatis gagal. Crop manual tetap bisa dipakai.');
       } finally {
         for (const m of mats) { try { m.delete(); } catch (e) {} }
@@ -623,8 +836,33 @@
       return out;
     }
 
+    function applyBrightContrast(src) {
+      if (!src || (state.bright === 0 && state.contrast === 0)) return src;
+      const w = src.width, h = src.height;
+      const out = document.createElement('canvas'); out.width = w; out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(src, 0, 0);
+      const img = ctx.getImageData(0, 0, w, h), d = img.data;
+      const c = state.contrast;
+      const cf = (259 * (c + 255)) / (255 * (259 - c));
+      const bAdd = state.bright * 1.5;
+      for (let i = 0; i < d.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          d[i + ch] = Math.min(255, Math.max(0, cf * (d[i + ch] - 128) + 128 + bAdd));
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return out;
+    }
+    function refreshWarpAdj() {
+      if (!state.warpColor) return;
+      state.warpAdj = applyBrightContrast(state.warpColor);
+      state.warpBw = makeBw(state.warpAdj);
+      renderWarpPreview();
+      refreshOutputs();
+    }
     function renderWarpPreview() {
-      const src = state.viewMode === 'bw' ? state.warpBw : state.warpColor;
+      const src = state.viewMode === 'bw' ? state.warpBw : (state.warpAdj || state.warpColor);
       if (!src) return;
       els.warpCanvas.width = src.width; els.warpCanvas.height = src.height;
       els.warpCanvas.getContext('2d').drawImage(src, 0, 0);
@@ -638,21 +876,23 @@
     els.modeColor.addEventListener('click', () => setViewMode('color'));
     els.modeBw.addEventListener('click', () => setViewMode('bw'));
 
-    els.btnWarp.addEventListener('click', () => {
+    function doWarp(scroll) {
       if (!state.corners) { toast('Ambil foto dulu.'); return; }
       els.btnWarp.disabled = true;
       els.btnWarp.textContent = 'Meluruskan…';
       setTimeout(() => {
         try {
           state.warpColor = warpPerspective(state.srcCanvas, state.corners);
-          state.warpBw = makeBw(state.warpColor);
+          state.warpAdj = applyBrightContrast(state.warpColor);
+          state.warpBw = makeBw(state.warpAdj);
           els.warpStage.hidden = false;
           renderWarpPreview();
           els.cardProcess.classList.add('done');
           els.statusProcess.textContent = 'Lurus · ' + state.warpColor.width + '×' + state.warpColor.height + ' px';
           els.btnOcr.disabled = false;
+          if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
           els.statusOcr.textContent = 'Siap di-OCR';
-          els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           refreshOutputs();
         } catch (e) {
           toast('Pelurusan gagal. Coba atur ulang titik sudutnya.');
@@ -660,29 +900,73 @@
         els.btnWarp.disabled = false;
         els.btnWarp.textContent = 'Terapkan Crop & Luruskan';
       }, 30);
-    });
+    }
+    els.btnWarp.addEventListener('click', () => doWarp(true));
+    let bcTimer = null;
+    function onBcChange() {
+      if (els.brightRange) { state.bright = Number(els.brightRange.value) || 0; els.brightOut.textContent = String(state.bright); }
+      if (els.contrastRange) { state.contrast = Number(els.contrastRange.value) || 0; els.contrastOut.textContent = String(state.contrast); }
+      clearTimeout(bcTimer);
+      bcTimer = setTimeout(refreshWarpAdj, 150);
+    }
+    if (els.brightRange) els.brightRange.addEventListener('input', onBcChange);
+    if (els.contrastRange) els.contrastRange.addEventListener('input', onBcChange);
 
     /* ================= OCR (TESSERACT) ================= */
     function cleanOcrText(raw) {
-      return (raw || '')
+      let t = (raw || '')
         .replace(/-(\r?\n)\s*/g, '')
-        .replace(/\u00ad/g, '')
+        .replace(/\u00ad/g, '');
+      const lines = t.split(/\r?\n/);
+      const joined = [];
+      lines.forEach((ln) => {
+        const line = ln.replace(/\s+/g, ' ').trim();
+        if (!line) { if (joined.length && joined[joined.length - 1] !== '') joined.push(''); return; }
+        const prev = joined.length ? joined[joined.length - 1] : '';
+        if (prev && !/[.!?:;]$/.test(prev) && /^[a-z]/.test(line)) {
+          joined[joined.length - 1] = prev + ' ' + line;
+        } else {
+          joined.push(line);
+        }
+      });
+      t = joined.join('\n');
+      t = t
+        .replace(/\s+([,.;:!?%])/g, '$1')
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .replace(/ {2,}/g, ' ')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
+      return t;
+    }
+    function ocrWords(text) {
+      const t = (text || '').trim();
+      return t ? t.split(/\s+/).length : 0;
     }
     function ocrScore(text, conf) {
       const len = (text || '').length;
-      if (len < 5) return -1;
-      return (typeof conf === 'number' ? conf : 0) + Math.min(20, len / 50);
+      const words = ocrWords(text);
+      if (len < 5 || words < 3) return -1;
+      return (typeof conf === 'number' ? conf : 0) + Math.min(20, len / 50) + (words >= 20 ? 5 : 0);
     }
-    els.btnOcr.addEventListener('click', async () => {
+    function upscaleCanvas(src, factor) {
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(src.width * factor));
+      out.height = Math.max(1, Math.round(src.height * factor));
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(src, 0, 0, out.width, out.height);
+      return out;
+    }
+    async function runOcr(accurate) {
       if (!state.warpColor) { toast('Luruskan foto dulu sebelum OCR.'); return; }
       if (typeof Tesseract === 'undefined') { toast('Library OCR (Tesseract.js) belum termuat. Cek koneksi lalu coba lagi.'); return; }
       els.btnOcr.disabled = true;
+      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
       els.ocrProgressWrap.hidden = false;
       els.ocrProgressLabel.hidden = false;
       els.ocrProgressBar.style.width = '0%';
-      els.ocrProgressLabel.textContent = 'Menyiapkan mesin OCR…';
+      els.ocrProgressLabel.textContent = accurate ? 'Mode akurat: membaca dengan resolusi lebih tinggi…' : 'Menyiapkan mesin OCR…';
       let worker = null;
       try {
         worker = await Tesseract.createWorker('ind+eng', 1, {
@@ -696,42 +980,51 @@
             }
           }
         });
-        if (worker.setParameters) {
-          await worker.setParameters({
-            tessedit_pageseg_mode: '6',
-            tessedit_ocr_engine_mode: '1',
-            preserve_interword_spaces: '1',
-            user_defined_dpi: '300'
-          });
-        }
-        const grayCanvas = makeOcrGray(state.warpColor);
-        let result = await worker.recognize(grayCanvas);
-        let bestText = cleanOcrText(result.data.text);
-        let bestConf = typeof result.data.confidence === 'number' ? result.data.confidence : 0;
-        // Percobaan ulang sekali bila keyakinan rendah atau teks terlalu pendek.
-        if (bestConf < 70 || bestText.length < 20) {
-          els.ocrProgressLabel.textContent = 'Keyakinan rendah, mencoba varian lain…';
-          if (worker.setParameters) await worker.setParameters({ tessedit_pageseg_mode: '6' });
-          const r2 = await worker.recognize(state.warpBw);
-          const t2 = cleanOcrText(r2.data.text);
-          const c2 = typeof r2.data.confidence === 'number' ? r2.data.confidence : 0;
-          if (ocrScore(t2, c2) > ocrScore(bestText, bestConf)) { bestText = t2; bestConf = c2; }
-          if (bestConf < 70 || bestText.length < 20) {
-            if (worker.setParameters) await worker.setParameters({ tessedit_pageseg_mode: '4' });
-            const r3 = await worker.recognize(grayCanvas);
-            const t3 = cleanOcrText(r3.data.text);
-            const c3 = typeof r3.data.confidence === 'number' ? r3.data.confidence : 0;
-            if (ocrScore(t3, c3) > ocrScore(bestText, bestConf)) { bestText = t3; bestConf = c3; }
+        const setPsm = async (psm) => {
+          if (worker.setParameters) {
+            await worker.setParameters({
+              tessedit_pageseg_mode: String(psm),
+              tessedit_ocr_engine_mode: '1',
+              preserve_interword_spaces: '1',
+              user_defined_dpi: '300'
+            });
           }
+        };
+        await setPsm(6);
+        const ocrSrc = state.warpAdj || state.warpColor;
+        const grayCanvas = makeOcrGray(ocrSrc);
+        const grayHi = accurate ? upscaleCanvas(grayCanvas, 2) : grayCanvas;
+        const tryRecognize = async (canvas, psm) => {
+          await setPsm(psm);
+          const r = await worker.recognize(canvas);
+          return {
+            text: cleanOcrText(r.data.text),
+            conf: typeof r.data.confidence === 'number' ? r.data.confidence : 0
+          };
+        };
+        let best = await tryRecognize(grayHi, 6);
+        const needRetry = () => best.conf < 70 || ocrWords(best.text) < 10;
+        if (needRetry() && state.warpBw) {
+          els.ocrProgressLabel.textContent = 'Keyakinan rendah, mencoba varian lain…';
+          const alt = await tryRecognize(state.warpBw, 6);
+          if (ocrScore(alt.text, alt.conf) > ocrScore(best.text, best.conf)) best = alt;
         }
-        state.ocrConfidence = bestText ? Math.round(bestConf) : null;
-        els.ocrText.value = bestText;
+        if (needRetry()) {
+          const alt2 = await tryRecognize(grayHi, 4);
+          if (ocrScore(alt2.text, alt2.conf) > ocrScore(best.text, best.conf)) best = alt2;
+        }
+        if (accurate && needRetry() && state.warpBw) {
+          const alt3 = await tryRecognize(upscaleCanvas(state.warpBw, 2), 6);
+          if (ocrScore(alt3.text, alt3.conf) > ocrScore(best.text, best.conf)) best = alt3;
+        }
+        state.ocrConfidence = best.text ? Math.round(best.conf) : null;
+        els.ocrText.value = best.text;
         els.cardOcr.classList.add('done');
-        els.statusOcr.textContent = bestText
-          ? 'OCR selesai · keyakinan ' + Math.round(bestConf) + '%'
+        els.statusOcr.textContent = best.text
+          ? 'OCR selesai · keyakinan ' + Math.round(best.conf) + '%' + (accurate ? ' · mode akurat' : '')
           : 'Tidak ada teks terbaca';
-        toast(bestText ? 'OCR selesai. Teks bisa disunting.' : 'Tidak ada teks yang terbaca dari foto ini.');
-        if (bestText) saveHistoryEntry(bestText);
+        toast(best.text ? 'OCR selesai. Teks bisa disunting.' : 'Tidak ada teks yang terbaca dari foto ini.');
+        if (best.text) saveHistoryEntry(best.text);
       } catch (e) {
         toast('OCR gagal berjalan. Coba lagi, atau pakai foto yang lebih terang.');
       } finally {
@@ -740,9 +1033,12 @@
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
       els.btnOcr.disabled = false;
+      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
       updateTextStats();
       refreshOutputs();
-    });
+    }
+    els.btnOcr.addEventListener('click', () => runOcr(false));
+    if (els.btnOcrAccurate) els.btnOcrAccurate.addEventListener('click', () => runOcr(true));
 
     function updateTextStats() {
       const t = els.ocrText.value;

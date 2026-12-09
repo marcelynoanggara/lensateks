@@ -83,17 +83,36 @@
                 <div class="crop-wrap" id="cropWrap">
                   <img id="srcImg" alt="Foto halaman yang akan dipotong" />
                   <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
+                    <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                    <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                    <line id="gridH1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
+                    <line id="gridH2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                     <polygon id="cropPoly" fill="rgba(11,122,84,0.14)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
                   </svg>
-                  <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut kiri atas"></div>
-                  <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut kanan atas"></div>
-                  <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut kanan bawah"></div>
-                  <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut kiri bawah"></div>
+                  <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut 1, kiri atas"><b>1</b></div>
+                  <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut 2, kanan atas"><b>2</b></div>
+                  <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut 3, kanan bawah"><b>3</b></div>
+                  <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut 4, kiri bawah"><b>4</b></div>
+                  <div class="edge-handle" data-edge="0" role="slider" tabindex="0" aria-label="Sisi atas, geser untuk mengubah sisi atas"></div>
+                  <div class="edge-handle" data-edge="1" role="slider" tabindex="0" aria-label="Sisi kanan, geser untuk mengubah sisi kanan"></div>
+                  <div class="edge-handle" data-edge="2" role="slider" tabindex="0" aria-label="Sisi bawah, geser untuk mengubah sisi bawah"></div>
+                  <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
+                  <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
                 </div>
-                <p class="hint">Geser <b>empat titik hijau</b> ke sudut-sudut halaman, atau biarkan sistem mendeteksinya otomatis.</p>
+                <p class="crop-size" id="cropSize">Ukuran crop: belum ada foto</p>
+                <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau crop saat ini. Geser titik, pratinjau ikut berubah.</span></div>
+                <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b> Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
+                <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke sudut halaman. Geser <b>sisi</b> untuk mengubah satu sisi saja, atau geser <b>tengah poligon</b> untuk memindahkan seluruh crop. Saat menarik titik di HP, muncul kaca pembesar supaya titik pas.</p>
+                <p class="hint" id="cropStatus">Menunggu foto.</p>
                 <div class="btn-row" style="margin-top:10px;">
                   <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis (OpenCV)</button>
                   <button class="btn" id="btnResetCorners">Reset Sudut</button>
+                </div>
+                <div class="btn-row" style="margin-top:8px;">
+                  <button class="btn" id="btnRotateLeft">Putar 90 derajat kiri</button>
+                  <button class="btn" id="btnRotateRight">Putar 90 derajat kanan</button>
+                  <button class="btn small" id="btnRotateFineLeft">-5 derajat</button>
+                  <button class="btn small" id="btnRotateFineRight">+5 derajat</button>
                 </div>
                 <p class="hint" id="cvStatus">OpenCV.js: memuat…</p>
               </div>
@@ -116,6 +135,17 @@
                   <button id="modeBw" aria-pressed="false">Hitam Putih (OCR)</button>
                 </div>
               </div>
+              <div class="bc-row">
+                <div class="field">
+                  <div class="range-head"><label for="brightRange">Kecerahan</label><output id="brightOut">0</output></div>
+                  <input type="range" id="brightRange" min="-50" max="50" step="5" value="0" />
+                </div>
+                <div class="field">
+                  <div class="range-head"><label for="contrastRange">Kontras</label><output id="contrastOut">0</output></div>
+                  <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
+                </div>
+              </div>
+              <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
               <div class="stage solid" id="warpStage" hidden>
                 <canvas id="warpCanvas"></canvas>
               </div>
@@ -134,6 +164,7 @@
               </div>
               <div class="btn-row">
                 <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
+                <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
                 <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
               </div>
               <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
