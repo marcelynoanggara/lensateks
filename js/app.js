@@ -78,7 +78,7 @@
     function pctSaved(orig, now) {
       if (!orig || now == null) return '';
       const p = Math.max(0, Math.round((1 - now / orig) * 100));
-      return '<span class="save-badge">hemat ' + p + '%</span>';
+      return ' <span class="save-badge">hemat ' + p + '%</span>';
     }
 
     /* ================= PENANDA LANGKAH + BILAH AKSI ================= */
@@ -1277,6 +1277,7 @@
         }
         state.ocrConfidence = best.text ? Math.round(best.conf) : null;
         els.ocrText.value = best.text;
+        els.ocrText.scrollTop = 0;
         els.cardOcr.classList.add('done');
         els.statusOcr.textContent = best.text
           ? 'OCR selesai · keyakinan ' + Math.round(best.conf) + '%' + (accurate ? ' · mode akurat' : '')
@@ -1356,6 +1357,7 @@
           const merged = mergePassLines(passes);
           state.ocrConfidence = merged.text ? Math.round(merged.conf) : null;
           els.ocrText.value = merged.text;
+          els.ocrText.scrollTop = 0;
           els.cardOcr.classList.add('done');
           els.statusOcr.textContent = merged.text
             ? 'OCR Maksimal selesai · keyakinan ' + Math.round(merged.conf) + '%'
@@ -1666,6 +1668,7 @@
           (it.scanner ? ' · ' + it.scanner : '') + ' · ' + (it.chars || 0) + ' karakter';
         main.addEventListener('click', () => {
           els.ocrText.value = it.text || '';
+          els.ocrText.scrollTop = 0;
           updateTextStats(); refreshOutputs();
           els.ocrText.scrollIntoView({ behavior: 'smooth', block: 'center' });
           toast('Riwayat dimuat ke kolom OCR.');
