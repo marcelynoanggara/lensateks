@@ -1,23 +1,25 @@
 /* LensaTeks, keputusan desain, satu baris alasan tiap keputusan.
+   Judul dan nomor bab pakai huruf serif Georgia: isi yang dibaca adalah buku, jadi judul terasa seperti buku.
+   Teks isi tetap Plus Jakarta Sans: huruf Indonesia terbaca jelas di layar kecil.
+   Latar kertas hangat #faf6ee dan tinta #1c2420: halaman buku di atas meja, kontras cukup untuk membaca lama.
+   Satu aksen hijau tua #0b7a54: warna hijau LensaTeks yang sudah dikenal sejak awal.
    Satu kolom mobile-first, lebar maks 720px di HP: jempol menjangkau semua tombol tanpa geser ke samping.
-   Satu aksen hijau tua #0b7a54: warna tinta perpustakaan dan warna pindai, sudah jadi identitas produk.
-   Latar kertas #f2f5f1 dan tinta #16241c: kontras tinggi, mata tidak cepat lelah saat membaca teks hasil OCR.
-   Plus Jakarta Sans: huruf Indonesia terbaca jelas di layar kecil.
-   Tanpa gradien, kaca, glow, dan bento grid: tidak ada yang mengalihkan perhatian dari foto dan teks.
+   Tiap bab satu halaman dengan satu tombol utama besar di bawahnya: pengguna selalu tahu apa yang dikerjakan berikutnya.
+   Garis progres tipis di atas layar: kemajuan terlihat tanpa tombol langkah yang memakan tempat.
+   Tanpa gradien, kaca, glow, emoji, badge, dan bento grid: tidak ada yang mengalihkan perhatian dari foto dan teks.
    Target ketuk minimal 44px: tombol mudah ditekan satu jempol di HP.
-   Bilah aksi bawah hanya untuk aksi utama langkah yang sedang berjalan: pengguna selalu tahu langkah berikut tanpa mencari tombol.
    Gerakan hanya hover dan aktif, tanpa animasi berulang: tidak mengganggu saat membaca, dan hormat pada prefers-reduced-motion.
    Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 */
 button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 :root {
-  --bg: #f2f5f1;
-  --surface: #ffffff;
-  --surface-2: #e9efe9;
-  --ink: #16241c;
-  --ink-2: #43564a;
-  --muted: #68796e;
-  --line: #d7e0d7;
+  --bg: #faf6ee;
+  --surface: #fffdf7;
+  --surface-2: #f1ead9;
+  --ink: #1c2420;
+  --ink-2: #45524a;
+  --muted: #6d7a70;
+  --line: #ddd5c0;
   --accent: #0b7a54;
   --accent-strong: #065c3f;
   --accent-soft: #e2f1e8;
@@ -27,6 +29,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
   --red-soft: #f9e3e0;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -47,7 +50,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
   }
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-padding-bottom: 120px; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-padding-bottom: 16px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -89,49 +92,32 @@ img, video, canvas { max-width: 100%; }
 .net-chip.slow { color: var(--amber); }
 .net-chip.off { color: var(--red); }
 
-main { max-width: 720px; margin: 0 auto; padding: 16px 12px 120px; }
+main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 .intro { margin: 4px 0 16px; }
-.intro h1 { font-size: clamp(26px, 7vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
+.intro h1 { font-family: var(--serif); font-size: clamp(28px, 8vw, 38px); font-weight: 700; letter-spacing: 0; }
 .intro p { color: var(--ink-2); margin-top: 6px; font-size: 15px; }
 
-/* Step nav */
-.steps { position: sticky; top: 57px; z-index: 30; background: var(--bg); padding: 4px 0 10px; max-width: 100%; }
-.steps ol {
-  list-style: none; margin: 0; padding: 0;
-  display: flex; gap: 6px; width: 100%;
+/* Garis progres tipis di atas layar: kemajuan terlihat tanpa tombol langkah. */
+.progress-line {
+  position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 70;
+  background: var(--line);
 }
-.steps li { flex: 1 1 0; min-width: 0; }
-.steps button {
-  width: 100%; min-width: 0; min-height: 48px; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  color: var(--ink-2); font-weight: 700; font-size: 12.5px; padding: 6px 2px; white-space: normal;
-}
-.steps button .step-name { max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
-.steps button .step-num {
-  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--surface-2); color: var(--ink-2); font-size: 13px;
-}
-.steps button.current { border-color: var(--accent); color: var(--accent-strong); }
-.steps button.current .step-num { background: var(--accent); color: #fff; }
-.steps button.done { color: var(--ink-2); }
-.steps button.done .step-num { background: var(--accent-soft); color: var(--accent-strong); }
-.steps button:disabled { opacity: 0.5; cursor: not-allowed; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.3s ease; }
 
-/* Flow and cards */
+/* Flow and cards: tiap bab seperti halaman buku. */
 .flow { display: grid; gap: 14px; }
 .card {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 14px; padding: 16px;
 }
 .card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-.step-badge {
-  flex: none; width: 30px; height: 30px; border-radius: 9px;
-  background: var(--accent-soft); color: var(--accent-strong);
-  display: grid; place-items: center; font-weight: 800; font-size: 14px;
+.chapter-num {
+  flex: none; min-width: 40px;
+  font-family: var(--serif); font-size: 46px; line-height: 1; font-weight: 700;
+  color: var(--accent);
 }
-.card.done .step-badge { background: var(--accent); color: #fff; }
-.card h2 { font-size: 17px; font-weight: 800; }
+.card.done .chapter-num { color: var(--accent-strong); }
+.card h2 { font-family: var(--serif); font-size: 21px; font-weight: 700; }
 .card .sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
 .card-head .status { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; padding-top: 5px; }
 .card.done .status { color: var(--accent-strong); }
@@ -155,6 +141,7 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 120px; }
 .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.cancel { border-color: var(--red); color: var(--red); }
+.btn-big { width: 100%; min-height: 52px; font-size: 15px; margin-top: 14px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn-row .btn { flex: 1 1 auto; }
 .btn svg { flex: none; }
@@ -288,26 +275,15 @@ input[type="range"]::-moz-range-thumb {
   padding: 6px 10px; border-radius: 10px; min-height: 44px;
 }
 
-/* Footer and action bar */
+/* Footer */
 .site-footer {
-  max-width: 720px; margin: 0 auto; padding: 8px 12px 120px;
+  max-width: 720px; margin: 0 auto; padding: 8px 12px 32px;
   color: var(--muted); font-size: 13px;
 }
 .site-footer p { margin-top: 4px; }
-.action-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-  background: var(--surface); border-top: 1px solid var(--line);
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-}
-.action-bar-in {
-  max-width: 720px; margin: 0 auto;
-  display: flex; align-items: center; gap: 12px;
-}
-.action-bar-in span { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
-.action-bar-in .btn { flex: none; min-width: 160px; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(20px);
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
   background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600;
   padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease; z-index: 60; max-width: calc(100vw - 32px); text-align: center;
@@ -320,12 +296,11 @@ input[type="range"]::-moz-range-thumb {
 
 /* Desktop */
 @media (min-width: 960px) {
-  main, .topbar-in, .site-footer, .action-bar-in { max-width: 1080px; }
+  main, .topbar-in, .site-footer { max-width: 1080px; }
   .topbar-in { padding: 10px 16px; }
-  main { padding: 18px 16px 120px; }
+  main { padding: 18px 16px 24px; }
   .result-grid { grid-template-columns: repeat(2, minmax(300px, 1fr)); gap: 16px; align-items: start; }
   .bc-row { grid-template-columns: 1fr 1fr; }
-  .steps { top: 57px; }
 }
 @media (min-width: 640px) {
   .bc-row { grid-template-columns: 1fr 1fr; }
@@ -340,5 +315,4 @@ input[type="range"]::-moz-range-thumb {
   .btn-row .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .btn-row .seg { grid-column: 1 / -1; width: 100%; display: flex; }
   .btn-row .seg button { flex: 1; min-width: 0; }
-  .action-bar-in .btn { min-width: 140px; }
 }

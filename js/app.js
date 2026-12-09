@@ -3,7 +3,8 @@
     const els = {
       netChip: $('netChip'), netChipText: $('netChipText'),
       cardResult: $('cardResult'),
-      actionBar: $('actionBar'), actionBarBtn: $('actionBarBtn'), actionBarLabel: $('actionBarLabel'),
+      progressLine: $('progressLine'), progressFill: $('progressFill'),
+      btnNext1: $('btnNext1'), btnNext2: $('btnNext2'), btnNext3: $('btnNext3'),
       btnCamera: $('btnCamera'), btnUpload: $('btnUpload'), btnSample: $('btnSample'),
       fileInput: $('fileInput'), camStage: $('camStage'), camVideo: $('camVideo'),
       btnSnap: $('btnSnap'), btnCamStop: $('btnCamStop'),
@@ -36,7 +37,7 @@
       btnRotateFineLeft: $('btnRotateFineLeft'), btnRotateFineRight: $('btnRotateFineRight'),
       brightRange: $('brightRange'), brightOut: $('brightOut'),
       contrastRange: $('contrastRange'), contrastOut: $('contrastOut'),
-      btnOcrAccurate: $('btnOcrAccurate'), btnOcrMax: $('btnOcrMax'), btnOcrCancel: $('btnOcrCancel')
+      btnOcrAccurate: $('btnOcrAccurate'), btnOcrMax: $('btnOcrMax'), btnOcrLine: $('btnOcrLine'), btnOcrCancel: $('btnOcrCancel')
     };
 
     const state = {
@@ -81,44 +82,30 @@
       return ' <span class="save-badge">hemat ' + p + '%</span>';
     }
 
-    /* ================= PENANDA LANGKAH + BILAH AKSI ================= */
-    const stepTargets = { 1: 'cardCapture', 2: 'cardProcess', 3: 'cardOcr', 4: 'cardResult' };
-    const stepBtns = Array.from(document.querySelectorAll('#stepNav button'));
-    function currentStep() {
-      if (els.ocrText.value.trim()) return 4;
-      if (state.warpColor) return 3;
-      if (state.origBytes > 0) return 2;
-      return 1;
+    /* ================= GARIS PROGRES + TOMBOL LANJUT ================= */
+    // Garis tipis di atas layar menunjukkan tahapan yang sudah selesai:
+    // foto dimuat, crop diterapkan, teks terbaca. Tombol lanjut di bawah
+    // tiap bab hanya aktif kalau bab itu sudah selesai dikerjakan.
+    function completedStages() {
+      let n = 0;
+      if (state.origBytes > 0) n++;
+      if (state.warpColor) n++;
+      if (els.ocrText.value.trim()) n++;
+      return n;
     }
-    function updateSteps() {
-      const cur = currentStep();
-      stepBtns.forEach((b) => {
-        const n = Number(b.dataset.step);
-        b.classList.toggle('done', n < cur);
-        b.classList.toggle('current', n === cur);
-        b.disabled = n > cur;
-        if (n === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      });
-      const primary = {
-        1: [els.btnCamera, 'Buka Kamera', 'Langkah 1: ambil foto halaman'],
-        2: [els.btnWarp, 'Terapkan Crop dan Luruskan', 'Langkah 2: sesuaikan crop lalu luruskan'],
-        3: [els.btnOcr, 'Jalankan OCR', 'Langkah 3: baca teks dari halaman'],
-        4: [els.btnShare, 'Bagikan Hasil', 'Langkah 4: simpan atau bagikan hasil']
-      }[cur];
-      if (els.actionBarBtn && primary) {
-        els.actionBarBtn.textContent = primary[1];
-        els.actionBarBtn.disabled = !!primary[0].disabled;
-      }
-      if (els.actionBarLabel && primary) els.actionBarLabel.textContent = primary[2];
+    function updateProgress() {
+      const done = completedStages();
+      const pct = Math.round(done / 3 * 100);
+      if (els.progressFill) els.progressFill.style.width = pct + '%';
+      if (els.progressLine) els.progressLine.setAttribute('aria-valuenow', String(pct));
+      if (els.btnNext1) els.btnNext1.disabled = state.origBytes <= 0;
+      if (els.btnNext2) els.btnNext2.disabled = !state.warpColor;
+      if (els.btnNext3) els.btnNext3.disabled = !els.ocrText.value.trim();
     }
-    stepBtns.forEach((b) => b.addEventListener('click', () => {
-      const target = document.getElementById(stepTargets[Number(b.dataset.step)]);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }));
-    if (els.actionBarBtn) els.actionBarBtn.addEventListener('click', () => {
-      const target = { 1: els.btnCamera, 2: els.btnWarp, 3: els.btnOcr, 4: els.btnShare }[currentStep()];
-      if (target && !target.disabled) target.click();
-    });
+    function scrollToCard(el) { if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (els.btnNext1) els.btnNext1.addEventListener('click', () => scrollToCard(els.cardProcess));
+    if (els.btnNext2) els.btnNext2.addEventListener('click', () => scrollToCard(els.cardOcr));
+    if (els.btnNext3) els.btnNext3.addEventListener('click', () => scrollToCard(els.cardResult));
 
     /* ================= SUMBER FOTO ================= */
     function setSourceFromCanvas(canvas, bytes, label, opts) {
@@ -141,6 +128,7 @@
       els.btnOcr.disabled = true;
       if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
       if (els.btnOcrMax) els.btnOcrMax.disabled = true;
+      if (els.btnOcrLine) els.btnOcrLine.disabled = true;
       terminateOcrWorker();
       els.cardCapture.classList.add('done');
       els.statusCapture.textContent = label + ' · ' + fmtBytes(bytes);
@@ -150,7 +138,7 @@
       els.statusOcr.textContent = 'Menunggu hasil luruskan';
       state.warpAdj = null;
       refreshOutputs();
-      updateSteps();
+      updateProgress();
       if (opts && opts.skipAuto) {
         els.cropStatus.textContent = 'Sudut halaman sudah pas di foto contoh. Geser titik kalau kurang pas.';
       } else {
@@ -1063,6 +1051,7 @@
           els.btnOcr.disabled = false;
           if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
           if (els.btnOcrMax) els.btnOcrMax.disabled = false;
+          if (els.btnOcrLine) els.btnOcrLine.disabled = false;
           els.statusOcr.textContent = 'Siap di-OCR';
           if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           refreshOutputs();
@@ -1071,7 +1060,7 @@
         }
         els.btnWarp.disabled = false;
         els.btnWarp.textContent = 'Terapkan Crop dan Luruskan';
-        updateSteps();
+        updateProgress();
       }, 30);
     }
     els.btnWarp.addEventListener('click', () => doWarp(true));
@@ -1181,6 +1170,7 @@
       els.btnOcr.disabled = disabled;
       if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = disabled;
       if (els.btnOcrMax) els.btnOcrMax.disabled = disabled;
+      if (els.btnOcrLine) els.btnOcrLine.disabled = disabled;
       if (els.btnOcrCancel) { els.btnOcrCancel.hidden = !disabled; els.btnOcrCancel.disabled = false; }
     }
     // Beri giliran ke event loop supaya progress bar dan tombol Batal
@@ -1375,9 +1365,146 @@
       updateTextStats();
       refreshOutputs();
     }
+    /* OCR Per Baris: deteksi baris teks dari gambar grayscale dengan
+       profil proyeksi horizontal (JS murni, tanpa OpenCV), lalu baca
+       tiap baris dengan PSM 7 dan gabungkan urut. Membaca per baris
+       mencegah baris tercampur saat segmentasi halaman penuh salah.
+       Kalau segmentasi gagal, jatuh ke baca halaman penuh. */
+    function segmentTextLines(grayCanvas) {
+      const w = grayCanvas.width, h = grayCanvas.height;
+      if (!w || !h) return [];
+      const smallW = Math.min(1200, w);
+      const scale = smallW / w;
+      const smallH = Math.max(1, Math.round(h * scale));
+      const small = document.createElement('canvas');
+      small.width = smallW; small.height = smallH;
+      const sctx = small.getContext('2d');
+      if (!sctx) return [];
+      sctx.drawImage(grayCanvas, 0, 0, smallW, smallH);
+      const data = sctx.getImageData(0, 0, smallW, smallH).data;
+      const minInk = Math.max(4, Math.round(smallW * 0.02));
+      const isTextRow = new Array(smallH).fill(false);
+      for (let y = 0; y < smallH; y++) {
+        let ink = 0;
+        const rowOff = y * smallW * 4;
+        for (let x = 0; x < smallW; x++) {
+          if (data[rowOff + x * 4] < 160) ink++;
+        }
+        isTextRow[y] = ink >= minInk;
+      }
+      const mergeGap = 10, minH = 6, maxH = 120;
+      const groups = [];
+      let start = -1, last = -1;
+      for (let y = 0; y <= smallH; y++) {
+        const on = y < smallH && isTextRow[y];
+        if (on) { if (start < 0) start = y; last = y; }
+        else if (start >= 0) {
+          if (y - last > mergeGap) { groups.push([start, last]); start = -1; }
+        }
+      }
+      if (start >= 0) groups.push([start, last]);
+      const pad = 6;
+      const boxes = [];
+      for (const [y0, y1] of groups) {
+        const hh = y1 - y0 + 1;
+        if (hh < minH || hh > maxH) continue;
+        let inkTotal = 0;
+        for (let y = y0; y <= y1; y++) {
+          const rowOff = y * smallW * 4;
+          for (let x = 0; x < smallW; x++) if (data[rowOff + x * 4] < 160) inkTotal++;
+        }
+        if (inkTotal < hh * smallW * 0.02) continue;
+        const top = Math.max(0, Math.round((y0 - pad) / scale));
+        const bottom = Math.min(h, Math.round((y1 + pad + 1) / scale));
+        boxes.push({ y0: top, y1: bottom });
+      }
+      return boxes;
+    }
+    function cropLineCanvas(src, box) {
+      const out = document.createElement('canvas');
+      out.width = src.width;
+      out.height = Math.max(1, box.y1 - box.y0);
+      const ctx = out.getContext('2d');
+      ctx.drawImage(src, 0, box.y0, src.width, out.height, 0, 0, src.width, out.height);
+      return out;
+    }
+    function upscaleLineCanvas(src) {
+      const targetH = 70;
+      if (src.height >= targetH) return src;
+      return upscaleCanvas(src, targetH / src.height);
+    }
+    async function runOcrLine() {
+      if (!state.warpColor) { toast('Luruskan foto dulu sebelum OCR.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Library OCR (Tesseract.js) belum termuat. Cek koneksi lalu coba lagi.'); return; }
+      const prevText = els.ocrText.value;
+      state.ocrCancel = false;
+      setOcrButtons(true);
+      els.ocrProgressWrap.hidden = false;
+      els.ocrProgressLabel.hidden = false;
+      els.ocrProgressBar.style.width = '0%';
+      try {
+        els.ocrProgressLabel.textContent = 'Mendeteksi baris teks…';
+        await tick();
+        const ocrSrc = state.warpAdj || state.warpColor;
+        const gray = makeOcrGray(ocrSrc);
+        const boxes = segmentTextLines(gray);
+        if (boxes.length < 3 || boxes.length > 80) {
+          const found = boxes.length;
+          els.ocrProgressWrap.hidden = true;
+          els.ocrProgressLabel.hidden = true;
+          setOcrButtons(false);
+          await runOcr(false);
+          els.statusOcr.textContent = 'Segmentasi baris menemukan ' + found + ' baris, memakai baca halaman penuh. ' + els.statusOcr.textContent;
+          return;
+        }
+        const worker = await getOcrWorker();
+        const lines = [];
+        let confSum = 0, confCount = 0;
+        for (let i = 0; i < boxes.length; i++) {
+          if (state.ocrCancel) break;
+          state.ocrPass = { index: i, total: boxes.length, label: 'Baris ' + (i + 1) + '/' + boxes.length };
+          els.ocrProgressLabel.textContent = state.ocrPass.label;
+          els.ocrProgressBar.style.width = Math.round(i / boxes.length * 100) + '%';
+          await tick();
+          const lineCanvas = upscaleLineCanvas(cropLineCanvas(gray, boxes[i]));
+          await setWorkerPsm(worker, 7);
+          const r = await worker.recognize(lineCanvas);
+          const text = String((r.data && r.data.text) || '').replace(/\s+/g, ' ').trim();
+          const conf = typeof r.data.confidence === 'number' ? r.data.confidence : 0;
+          lines.push(text);
+          if (text) { confSum += conf; confCount++; }
+          await tick();
+        }
+        els.ocrProgressBar.style.width = '100%';
+        if (state.ocrCancel) {
+          toast('OCR Per Baris dibatalkan. Teks sebelumnya tetap tersimpan.');
+        } else {
+          const merged = cleanOcrText(lines.join('\n'));
+          const meanConf = confCount ? confSum / confCount : 0;
+          state.ocrConfidence = merged ? Math.round(meanConf) : null;
+          els.ocrText.value = merged;
+          els.ocrText.scrollTop = 0;
+          els.cardOcr.classList.add('done');
+          els.statusOcr.textContent = merged
+            ? 'OCR Per Baris selesai · ' + boxes.length + ' baris · keyakinan ' + Math.round(meanConf) + '%'
+            : 'Tidak ada teks terbaca';
+          toast(merged ? 'OCR Per Baris selesai. Teks bisa disunting.' : 'Tidak ada teks yang terbaca dari foto ini.');
+          if (merged) saveHistoryEntry(merged);
+        }
+      } catch (e) {
+        if (!state.ocrCancel) toast('OCR Per Baris gagal berjalan. Coba lagi, atau pakai foto yang lebih terang.');
+      }
+      els.ocrProgressWrap.hidden = true;
+      els.ocrProgressLabel.hidden = true;
+      state.ocrCancel = false;
+      setOcrButtons(false);
+      updateTextStats();
+      refreshOutputs();
+    }
     els.btnOcr.addEventListener('click', () => runOcr(false));
     if (els.btnOcrAccurate) els.btnOcrAccurate.addEventListener('click', () => runOcr(true));
     if (els.btnOcrMax) els.btnOcrMax.addEventListener('click', runOcrMax);
+    if (els.btnOcrLine) els.btnOcrLine.addEventListener('click', runOcrLine);
     if (els.btnOcrCancel) els.btnOcrCancel.addEventListener('click', () => {
       state.ocrCancel = true;
       els.btnOcrCancel.disabled = true;
@@ -1392,7 +1519,7 @@
       els.btnCopyText.disabled = !t;
       els.btnShare.disabled = !t;
       updateMailto();
-      updateSteps();
+      updateProgress();
     }
     els.ocrText.addEventListener('input', () => { updateTextStats(); refreshOutputs(); });
     els.btnCopyText.addEventListener('click', async () => {
@@ -1723,4 +1850,4 @@
     updateTextStats();
     renderNetwork();
     refreshOutputs();
-    updateSteps();
+    updateProgress();

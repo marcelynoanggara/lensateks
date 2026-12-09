@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
+    <div class="progress-line" role="progressbar" aria-label="Kemajuan pindai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressLine"><div class="progress-fill" id="progressFill"></div></div>
     <header class="topbar">
       <div class="topbar-in">
         <div class="brand">
@@ -34,20 +35,11 @@
         <p>Pindai halaman, potong dan luruskan, baca teksnya, lalu kirim sebagai teks ringan. Semua proses berjalan di browser HP kamu, foto tidak dikirim ke server.</p>
       </div>
 
-      <nav class="steps" aria-label="Langkah pindai">
-        <ol id="stepNav">
-          <li><button type="button" data-step="1" aria-label="Langkah 1, Foto"><span class="step-num">1</span><span class="step-name">Foto</span></button></li>
-          <li><button type="button" data-step="2" aria-label="Langkah 2, Crop"><span class="step-num">2</span><span class="step-name">Crop</span></button></li>
-          <li><button type="button" data-step="3" aria-label="Langkah 3, Teks"><span class="step-num">3</span><span class="step-name">Teks</span></button></li>
-          <li><button type="button" data-step="4" aria-label="Langkah 4, Hasil"><span class="step-num">4</span><span class="step-name">Hasil</span></button></li>
-        </ol>
-      </nav>
-
       <div class="flow">
-        <!-- LANGKAH 1 -->
+        <!-- BAB 1 -->
         <section class="card" id="cardCapture" aria-labelledby="hCapture">
           <div class="card-head">
-            <div class="step-badge">1</div>
+            <div class="chapter-num" aria-hidden="true">1</div>
             <div>
               <h2 id="hCapture">Foto halaman</h2>
               <p class="sub">Ambil foto dari kamera atau unggah foto yang sudah ada.</p>
@@ -66,6 +58,7 @@
             <button class="btn" id="btnSample">Pakai Foto Contoh</button>
             <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
           </div>
+          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjut ke Crop</button>
           <div class="stage" id="camStage" hidden>
             <video id="camVideo" autoplay playsinline muted></video>
             <div class="btn-row">
@@ -75,10 +68,10 @@
           </div>
         </section>
 
-        <!-- LANGKAH 2 -->
+        <!-- BAB 2 -->
         <section class="card" id="cardProcess" aria-labelledby="hProcess">
           <div class="card-head">
-            <div class="step-badge">2</div>
+            <div class="chapter-num" aria-hidden="true">2</div>
             <div>
               <h2 id="hProcess">Crop dan luruskan</h2>
               <p class="sub">Pasang empat titik di sudut halaman, lalu luruskan. Sudut dicari otomatis begitu foto dimuat.</p>
@@ -144,12 +137,13 @@
             <canvas id="warpCanvas"></canvas>
           </div>
           <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
+          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut ke Baca Teks</button>
         </section>
 
-        <!-- LANGKAH 3 -->
+        <!-- BAB 3 -->
         <section class="card" id="cardOcr" aria-labelledby="hOcr">
           <div class="card-head">
-            <div class="step-badge">3</div>
+            <div class="chapter-num" aria-hidden="true">3</div>
             <div>
               <h2 id="hOcr">Baca teks (OCR)</h2>
               <p class="sub">Tesseract.js membaca teks cetak bahasa Indonesia dan Inggris. Hasilnya bisa disunting sebelum dibagikan.</p>
@@ -160,6 +154,7 @@
             <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
             <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
             <button class="btn" id="btnOcrMax" disabled>OCR Maksimal (lebih akurat, lebih lama)</button>
+            <button class="btn" id="btnOcrLine" disabled>OCR Per Baris (paling teliti)</button>
             <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
             <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
           </div>
@@ -174,13 +169,14 @@
             <span id="statWords">0 kata</span>
             <span id="statTxtSize">teks: 0 KB</span>
           </div>
-          <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. Mode ini tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
+          <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. OCR Per Baris membaca satu baris demi satu baris, paling teliti kalau hasil baca halaman penuh masih tercampur, tapi paling lama karena tiap baris dibaca terpisah. Semua mode tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
+          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjut ke Hasil</button>
         </section>
 
-        <!-- LANGKAH 4 -->
+        <!-- BAB 4 -->
         <section class="card" id="cardResult" aria-labelledby="hResult">
           <div class="card-head">
-            <div class="step-badge">4</div>
+            <div class="chapter-num" aria-hidden="true">4</div>
             <div>
               <h2 id="hResult">Hasil dan bagikan</h2>
               <p class="sub">Beri nama pemindai, unduh hasil, lalu kirim sesuai kondisi jaringan.</p>
@@ -240,7 +236,7 @@
               </div>
               <div class="btn-row">
                 <button class="btn" id="btnPing">Tes Jaringan</button>
-                <button class="btn primary" id="btnShare" disabled>Bagikan Hasil</button>
+                <button class="btn primary btn-big" id="btnShare" disabled>Bagikan Hasil</button>
                 <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim via Email</a>
               </div>
               <p class="hint">Jaringan lambat: hanya teks yang dikirim, transfer nyaris instan. Jaringan stabil: teks dan JPEG cadangan dikirim bersamaan.</p>
@@ -264,13 +260,6 @@
       <p><b>LensaTeks</b>, Kelompok 1, Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.</p>
       <p>Helven Marcelyno Aldy Dwy Anggara, Fitriani Latifah, Muhammad Ariq Wira Buana, Azril Maulana, Ahmad Surur Fajry.</p>
     </footer>
-
-    <div class="action-bar" id="actionBar">
-      <div class="action-bar-in">
-        <span id="actionBarLabel">Langkah 1: ambil foto halaman</span>
-        <button class="btn primary" id="actionBarBtn" type="button">Buka Kamera</button>
-      </div>
-    </div>
 
     <div class="toast" id="toast" role="status"></div>
 
