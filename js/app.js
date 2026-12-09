@@ -36,7 +36,7 @@
       btnRotateFineLeft: $('btnRotateFineLeft'), btnRotateFineRight: $('btnRotateFineRight'),
       brightRange: $('brightRange'), brightOut: $('brightOut'),
       contrastRange: $('contrastRange'), contrastOut: $('contrastOut'),
-      btnOcrAccurate: $('btnOcrAccurate')
+      btnOcrAccurate: $('btnOcrAccurate'), btnOcrMax: $('btnOcrMax'), btnOcrCancel: $('btnOcrCancel')
     };
 
     const state = {
@@ -55,7 +55,11 @@
       ocrConfidence: null,
       bright: 0,
       contrast: 0,
-      warpAdj: null
+      warpAdj: null,
+      ocrWorker: null,
+      ocrWorkerStarting: null,
+      ocrCancel: false,
+      ocrPass: { index: 0, total: 1, label: '' }
     };
 
     let toastTimer = null;
@@ -109,6 +113,8 @@
       els.btnWarp.disabled = false;
       els.btnOcr.disabled = true;
       if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
+      if (els.btnOcrMax) els.btnOcrMax.disabled = true;
+      terminateOcrWorker();
       els.cardCapture.classList.add('done');
       els.statusCapture.textContent = label + ' · ' + fmtBytes(bytes);
       els.cardProcess.classList.remove('done');
@@ -771,10 +777,10 @@
     }
     // Varian grayscale yang diperkuat untuk OCR: normalisasi latar, rentang
     // kontras, unsharp mask, dan upscale bila hasil warp masih kecil.
-    function makeOcrGray(src) {
+    function makeOcrGray(src, targetW) {
       const norm = grayNormalized(src);
       const sharp = unsharp(norm.gray, norm.w, norm.h);
-      const targetW = 2400;
+      targetW = targetW || 2400;
       const scale = norm.w < targetW ? targetW / norm.w : 1;
       const out = document.createElement('canvas');
       out.width = Math.round(norm.w * scale); out.height = Math.round(norm.h * scale);
@@ -791,6 +797,144 @@
       tctx.putImageData(timg, 0, 0);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(tmp, 0, 0, out.width, out.height);
+      return out;
+    }
+    // Putar canvas dengan latar putih, dipakai untuk koreksi kemiringan.
+    function rotateCanvas(src, angleDeg) {
+      if (!angleDeg) return src;
+      const rad = angleDeg * Math.PI / 180;
+      const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+      const out = document.createElement('canvas');
+      out.width = Math.round(src.width * cos + src.height * sin);
+      out.height = Math.round(src.width * sin + src.height * cos);
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+      ctx.translate(out.width / 2, out.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      return out;
+    }
+    // Perkirakan kemiringan teks dari garis hampir horizontal (Hough).
+    // Mengembalikan sudut derajat, 0 bila tidak ada garis yang cukup jelas.
+    function estimateSkewAngle(src) {
+      if (!cvReady) return 0;
+      const mats = [];
+      try {
+        const m = cv.imread(src); mats.push(m);
+        const gray = new cv.Mat(); mats.push(gray);
+        cv.cvtColor(m, gray, cv.COLOR_RGBA2GRAY);
+        const edges = new cv.Mat(); mats.push(edges);
+        cv.Canny(gray, edges, 50, 150);
+        const lines = new cv.Mat(); mats.push(lines);
+        cv.HoughLinesP(edges, lines, 1, Math.PI / 180, 80, Math.max(40, Math.round(src.width * 0.08)), 10);
+        const angles = [];
+        for (let i = 0; i < lines.rows; i++) {
+          const x1 = lines.data32S[i * 4], y1 = lines.data32S[i * 4 + 1];
+          const x2 = lines.data32S[i * 4 + 2], y2 = lines.data32S[i * 4 + 3];
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          if (len < Math.max(40, src.width * 0.08)) continue;
+          let a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+          if (a > 90) a -= 180;
+          if (a < -90) a += 180;
+          if (Math.abs(a) > 20) continue;
+          angles.push(a);
+        }
+        if (!angles.length) return 0;
+        angles.sort((a, b) => a - b);
+        const med = angles[Math.floor(angles.length / 2)];
+        if (Math.abs(med) < 0.3 || Math.abs(med) > 10) return 0;
+        return -med;
+      } catch (e) { return 0; }
+      finally { for (const mm of mats) { try { mm.delete(); } catch (e2) {} } }
+    }
+    // Koreksi kemiringan halaman. Tanpa OpenCV, gambar dikembalikan apa adanya.
+    function deskewCanvas(src) {
+      try {
+        const angle = estimateSkewAngle(src);
+        if (!angle) return src;
+        return rotateCanvas(src, angle);
+      } catch (e) { return src; }
+    }
+    // Denoise ringan. Dengan OpenCV pakai fastNlMeansDenoising pada
+    // grayscale; tanpa OpenCV pakai median 3x3 di JS pada gambar yang
+    // diperkecil dulu bila pikselnya terlalu banyak.
+    function denoiseCanvas(src) {
+      if (cvReady) {
+        const mats = [];
+        try {
+          const m = cv.imread(src); mats.push(m);
+          const gray = new cv.Mat(); mats.push(gray);
+          cv.cvtColor(m, gray, cv.COLOR_RGBA2GRAY);
+          const den = new cv.Mat(); mats.push(den);
+          cv.fastNlMeansDenoising(gray, den, 10, 7, 21);
+          const rgba = new cv.Mat(); mats.push(rgba);
+          cv.cvtColor(den, rgba, cv.COLOR_GRAY2RGBA);
+          const out = document.createElement('canvas');
+          out.width = src.width; out.height = src.height;
+          cv.imshow(out, rgba);
+          return out;
+        } catch (e) { /* jatuh ke median JS di bawah */ }
+        finally { for (const mm of mats) { try { mm.delete(); } catch (e2) {} } }
+      }
+      let work = src;
+      if (src.width * src.height > 3000000) {
+        const s = Math.sqrt(3000000 / (src.width * src.height));
+        work = upscaleCanvas(src, s);
+      }
+      const w = work.width, h = work.height;
+      const ctx = work.getContext('2d');
+      const img = ctx.getImageData(0, 0, w, h), d = img.data;
+      const gray = new Uint8ClampedArray(w * h);
+      for (let i = 0; i < w * h; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      const out = document.createElement('canvas'); out.width = w; out.height = h;
+      const octx = out.getContext('2d');
+      const oimg = octx.createImageData(w, h), od = oimg.data;
+      const win = new Array(9);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = Math.min(h - 1, Math.max(0, y + dy));
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = Math.min(w - 1, Math.max(0, x + dx));
+              win[n++] = gray[yy * w + xx];
+            }
+          }
+          win.sort((a, b) => a - b);
+          const v = win[4], o = (y * w + x) * 4;
+          od[o] = v; od[o + 1] = v; od[o + 2] = v; od[o + 3] = 255;
+        }
+      }
+      octx.putImageData(oimg, 0, 0);
+      return out;
+    }
+    // Ambang Otsu global dari histogram grayscale canvas.
+    function makeOtsuCanvas(grayCanvas) {
+      const w = grayCanvas.width, h = grayCanvas.height;
+      const ctx = grayCanvas.getContext('2d');
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const hist = new Array(256).fill(0);
+      for (let i = 0; i < w * h; i++) hist[d[i * 4]]++;
+      const total = w * h;
+      let sum = 0;
+      for (let t = 0; t < 256; t++) sum += t * hist[t];
+      let sumB = 0, wB = 0, bestVar = 0, thr = 127;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t]; if (!wB) continue;
+        const wF = total - wB; if (!wF) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB, mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > bestVar) { bestVar = between; thr = t; }
+      }
+      const out = document.createElement('canvas'); out.width = w; out.height = h;
+      const octx = out.getContext('2d');
+      const oimg = octx.createImageData(w, h), od = oimg.data;
+      for (let i = 0; i < w * h; i++) {
+        const v = d[i * 4] > thr ? 255 : 0;
+        od[i * 4] = v; od[i * 4 + 1] = v; od[i * 4 + 2] = v; od[i * 4 + 3] = 255;
+      }
+      octx.putImageData(oimg, 0, 0);
       return out;
     }
     // Ambang adaptif: halaman berbayang tetap terbaca, tidak seperti Otsu global.
@@ -890,6 +1034,7 @@
           els.statusProcess.textContent = 'Lurus · ' + state.warpColor.width + '×' + state.warpColor.height + ' px';
           els.btnOcr.disabled = false;
           if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
+          if (els.btnOcrMax) els.btnOcrMax.disabled = false;
           els.statusOcr.textContent = 'Siap di-OCR';
           if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           refreshOutputs();
@@ -957,44 +1102,129 @@
       ctx.drawImage(src, 0, 0, out.width, out.height);
       return out;
     }
+    /* Worker Tesseract dipakai ulang selama satu sesi, supaya mode
+       maksimal tidak membayar biaya cold-start dua kali. Worker hanya
+       dimatikan saat foto baru dimuat atau halaman ditutup. */
+    async function getOcrWorker() {
+      if (state.ocrWorker) return state.ocrWorker;
+      if (state.ocrWorkerStarting) return state.ocrWorkerStarting;
+      state.ocrWorkerStarting = (async () => {
+        const worker = await Tesseract.createWorker('ind+eng', 1, {
+          logger: (m) => {
+            if (!state.ocrPass || !els.ocrProgressLabel) return;
+            if (m.status === 'recognizing text') {
+              const p = Math.round((m.progress || 0) * 100);
+              const base = state.ocrPass.index / Math.max(1, state.ocrPass.total) * 100;
+              const span = 100 / Math.max(1, state.ocrPass.total);
+              els.ocrProgressBar.style.width = Math.round(base + p / 100 * span) + '%';
+              els.ocrProgressLabel.textContent = state.ocrPass.label
+                ? state.ocrPass.label + ' ' + p + '%'
+                : 'Membaca teks… ' + p + '%';
+            }
+          }
+        });
+        state.ocrWorker = worker;
+        state.ocrWorkerStarting = null;
+        return worker;
+      })();
+      try { return await state.ocrWorkerStarting; }
+      catch (e) { state.ocrWorkerStarting = null; throw e; }
+    }
+    function terminateOcrWorker() {
+      const w = state.ocrWorker;
+      state.ocrWorker = null;
+      state.ocrWorkerStarting = null;
+      if (w && w.terminate) { try { const r = w.terminate(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    }
+    let ocrPreloadStarted = false;
+    function preloadOcrWorker() {
+      if (ocrPreloadStarted) return;
+      ocrPreloadStarted = true;
+      if (typeof Tesseract === 'undefined') return;
+      getOcrWorker().catch(() => {});
+    }
+    // Muat worker di latar belakang setelah interaksi pertama di HP,
+    // dan tetap dimuat sendiri setelah beberapa detik bila tidak ada interaksi.
+    window.addEventListener('pointerdown', preloadOcrWorker, { once: true });
+    window.addEventListener('keydown', preloadOcrWorker, { once: true });
+    setTimeout(preloadOcrWorker, 4000);
+    function setOcrButtons(disabled) {
+      els.btnOcr.disabled = disabled;
+      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = disabled;
+      if (els.btnOcrMax) els.btnOcrMax.disabled = disabled;
+      if (els.btnOcrCancel) { els.btnOcrCancel.hidden = !disabled; els.btnOcrCancel.disabled = false; }
+    }
+    // Beri giliran ke event loop supaya progress bar dan tombol Batal
+    // sempat tampil di antara langkah preprocessing yang berat.
+    function tick() { return new Promise((r) => setTimeout(r, 0)); }
+    function setWorkerPsm(worker, psm) {
+      if (worker && worker.setParameters) {
+        return worker.setParameters({
+          tessedit_pageseg_mode: String(psm),
+          tessedit_ocr_engine_mode: '1',
+          preserve_interword_spaces: '1',
+          user_defined_dpi: '300'
+        });
+      }
+      return Promise.resolve();
+    }
+    // Baris mentah satu pass beserta keyakinan per baris. Pakai data.lines
+    // Tesseract bila ada, kalau tidak, pakai keyakinan rata-rata pass.
+    function passLines(result) {
+      const data = (result && result.data) || {};
+      const mean = typeof data.confidence === 'number' ? data.confidence : 0;
+      if (Array.isArray(data.lines) && data.lines.length) {
+        return data.lines.map((ln) => ({
+          text: String((ln && ln.text) || '').replace(/\s+/g, ' ').trim(),
+          conf: typeof ln.confidence === 'number' ? ln.confidence : mean
+        }));
+      }
+      return String(data.text || '').split(/\r?\n/).map((ln) => ({
+        text: ln.replace(/\s+/g, ' ').trim(),
+        conf: mean
+      }));
+    }
+    // Gabung beberapa pass per baris: baris dengan keyakinan tertinggi
+    // menang, bila keyakinan berdekatan (selisih 5 atau kurang) baris yang
+    // lebih panjang dan masuk akal menang. Baris kosong diabaikan bila pass
+    // lain punya teks di posisi yang sama.
+    function mergePassLines(passes) {
+      const maxLines = Math.max.apply(null, passes.map((p) => p.lines.length).concat([0]));
+      const merged = [];
+      let confSum = 0, confCount = 0;
+      for (let i = 0; i < maxLines; i++) {
+        let best = null;
+        for (const p of passes) {
+          const ln = p.lines[i];
+          if (!ln || !ln.text) continue;
+          if (!best) { best = ln; continue; }
+          if (ln.conf > best.conf + 5) best = ln;
+          else if (Math.abs(ln.conf - best.conf) <= 5 && ln.text.length > best.text.length) best = ln;
+        }
+        merged.push(best ? best.text : '');
+        if (best) { confSum += best.conf; confCount++; }
+      }
+      return {
+        text: cleanOcrText(merged.join('\n')),
+        conf: confCount ? confSum / confCount : 0
+      };
+    }
     async function runOcr(accurate) {
       if (!state.warpColor) { toast('Luruskan foto dulu sebelum OCR.'); return; }
       if (typeof Tesseract === 'undefined') { toast('Library OCR (Tesseract.js) belum termuat. Cek koneksi lalu coba lagi.'); return; }
-      els.btnOcr.disabled = true;
-      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
+      setOcrButtons(true);
       els.ocrProgressWrap.hidden = false;
       els.ocrProgressLabel.hidden = false;
       els.ocrProgressBar.style.width = '0%';
       els.ocrProgressLabel.textContent = accurate ? 'Mode akurat: membaca dengan resolusi lebih tinggi…' : 'Menyiapkan mesin OCR…';
-      let worker = null;
+      state.ocrPass = { index: 0, total: 1, label: '' };
       try {
-        worker = await Tesseract.createWorker('ind+eng', 1, {
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              const p = Math.round((m.progress || 0) * 100);
-              els.ocrProgressBar.style.width = p + '%';
-              els.ocrProgressLabel.textContent = 'Membaca teks… ' + p + '%';
-            } else if (m.status) {
-              els.ocrProgressLabel.textContent = 'Status: ' + m.status;
-            }
-          }
-        });
-        const setPsm = async (psm) => {
-          if (worker.setParameters) {
-            await worker.setParameters({
-              tessedit_pageseg_mode: String(psm),
-              tessedit_ocr_engine_mode: '1',
-              preserve_interword_spaces: '1',
-              user_defined_dpi: '300'
-            });
-          }
-        };
-        await setPsm(6);
+        const worker = await getOcrWorker();
         const ocrSrc = state.warpAdj || state.warpColor;
         const grayCanvas = makeOcrGray(ocrSrc);
         const grayHi = accurate ? upscaleCanvas(grayCanvas, 2) : grayCanvas;
         const tryRecognize = async (canvas, psm) => {
-          await setPsm(psm);
+          await setWorkerPsm(worker, psm);
           const r = await worker.recognize(canvas);
           return {
             text: cleanOcrText(r.data.text),
@@ -1026,18 +1256,102 @@
         if (best.text) saveHistoryEntry(best.text);
       } catch (e) {
         toast('OCR gagal berjalan. Coba lagi, atau pakai foto yang lebih terang.');
-      } finally {
-        if (worker) { try { await worker.terminate(); } catch (e) {} worker = null; }
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
-      els.btnOcr.disabled = false;
-      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
+      setOcrButtons(false);
+      updateTextStats();
+      refreshOutputs();
+    }
+    /* Mode Maksimal: 5 pass, 3 varian gambar, lalu gabung per baris.
+       Pass 1-3: grayscale, biner adaptif, biner Otsu, masing-masing PSM 6.
+       Pass 4-5: varian terbaik dari pass 1-3, diulang dengan PSM 4 dan PSM 11.
+       Batal hanya berlaku antar pass: pass yang sedang berjalan selesai
+       dulu, lalu run berhenti dan teks sebelumnya tetap tersimpan. */
+    async function runOcrMax() {
+      if (!state.warpColor) { toast('Luruskan foto dulu sebelum OCR.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Library OCR (Tesseract.js) belum termuat. Cek koneksi lalu coba lagi.'); return; }
+      const prevText = els.ocrText.value;
+      state.ocrCancel = false;
+      setOcrButtons(true);
+      els.ocrProgressWrap.hidden = false;
+      els.ocrProgressLabel.hidden = false;
+      els.ocrProgressBar.style.width = '0%';
+      const totalPasses = 5;
+      const variantNames = ['grayscale', 'biner adaptif', 'biner Otsu'];
+      try {
+        els.ocrProgressLabel.textContent = 'Mode Maksimal: menyiapkan gambar…';
+        await tick();
+        const ocrSrc = state.warpAdj || state.warpColor;
+        const deskewed = deskewCanvas(ocrSrc);
+        await tick();
+        const denoised = denoiseCanvas(deskewed);
+        await tick();
+        const grayMax = makeOcrGray(denoised, 3000);
+        await tick();
+        const bwMax = makeBw(denoised);
+        await tick();
+        const otsuMax = makeOtsuCanvas(grayMax);
+        await tick();
+        const variants = [grayMax, bwMax, otsuMax];
+        const worker = await getOcrWorker();
+        const passes = [];
+        const runPass = async (index, canvas, psm, label) => {
+          state.ocrPass = { index, total: totalPasses, label: 'Pass ' + (index + 1) + '/' + totalPasses + ': ' + label };
+          els.ocrProgressLabel.textContent = state.ocrPass.label;
+          await setWorkerPsm(worker, psm);
+          const r = await worker.recognize(canvas);
+          await tick();
+          return { lines: passLines(r), conf: typeof r.data.confidence === 'number' ? r.data.confidence : 0 };
+        };
+        for (let i = 0; i < 3; i++) {
+          if (state.ocrCancel) break;
+          passes.push(await runPass(i, variants[i], 6, variantNames[i] + ', PSM 6'));
+          await tick();
+        }
+        let bestVariant = 0, bestScore = -1;
+        passes.forEach((p, i) => {
+          const text = p.lines.map((l) => l.text).join('\n');
+          const s = ocrScore(text, p.conf);
+          if (s > bestScore) { bestScore = s; bestVariant = i; }
+        });
+        if (!state.ocrCancel) {
+          passes.push(await runPass(3, variants[bestVariant], 4, variantNames[bestVariant] + ', PSM 4'));
+        }
+        if (!state.ocrCancel) {
+          passes.push(await runPass(4, variants[bestVariant], 11, variantNames[bestVariant] + ', PSM 11'));
+        }
+        if (state.ocrCancel) {
+          toast('OCR Maksimal dibatalkan. Teks sebelumnya tetap tersimpan.');
+        } else {
+          const merged = mergePassLines(passes);
+          state.ocrConfidence = merged.text ? Math.round(merged.conf) : null;
+          els.ocrText.value = merged.text;
+          els.cardOcr.classList.add('done');
+          els.statusOcr.textContent = merged.text
+            ? 'OCR Maksimal selesai · keyakinan ' + Math.round(merged.conf) + '%'
+            : 'Tidak ada teks terbaca';
+          toast(merged.text ? 'OCR Maksimal selesai. Teks bisa disunting.' : 'Tidak ada teks yang terbaca dari foto ini.');
+          if (merged.text) saveHistoryEntry(merged.text);
+        }
+      } catch (e) {
+        if (!state.ocrCancel) toast('OCR Maksimal gagal berjalan. Coba lagi, atau pakai foto yang lebih terang.');
+      }
+      els.ocrProgressWrap.hidden = true;
+      els.ocrProgressLabel.hidden = true;
+      state.ocrCancel = false;
+      setOcrButtons(false);
       updateTextStats();
       refreshOutputs();
     }
     els.btnOcr.addEventListener('click', () => runOcr(false));
     if (els.btnOcrAccurate) els.btnOcrAccurate.addEventListener('click', () => runOcr(true));
+    if (els.btnOcrMax) els.btnOcrMax.addEventListener('click', runOcrMax);
+    if (els.btnOcrCancel) els.btnOcrCancel.addEventListener('click', () => {
+      state.ocrCancel = true;
+      els.btnOcrCancel.disabled = true;
+      els.ocrProgressLabel.textContent = 'Membatalkan setelah pass ini selesai…';
+    });
 
     function updateTextStats() {
       const t = els.ocrText.value;
@@ -1289,7 +1603,7 @@
       }
     });
 
-    window.addEventListener('pagehide', stopCamera);
+    window.addEventListener('pagehide', () => { stopCamera(); terminateOcrWorker(); });
     window.addEventListener('online', renderNetwork);
     window.addEventListener('offline', renderNetwork);
     if (navigator.connection && navigator.connection.addEventListener) {

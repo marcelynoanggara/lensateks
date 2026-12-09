@@ -165,6 +165,8 @@
               <div class="btn-row">
                 <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
                 <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
+                <button class="btn" id="btnOcrMax" disabled>OCR Maksimal (lebih akurat, lebih lama)</button>
+                <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
                 <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
               </div>
               <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
@@ -177,7 +179,7 @@
                 <span id="statWords">0 kata</span>
                 <span id="statTxtSize">teks: 0 KB</span>
               </div>
-              <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf.</p>
+              <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. Mode ini tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
             </section>
           </div>
 

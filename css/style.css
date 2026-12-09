@@ -127,6 +127,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
       .btn.dark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
       .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn.cancel { border-color: var(--red); color: var(--red); }
       .btn.small { min-height: 38px; padding: 6px 12px; font-size: 13px; border-radius: 9px; }
       .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
       .btn svg { flex: none; }
