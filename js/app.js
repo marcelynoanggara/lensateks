@@ -68,7 +68,12 @@
       multiBusy: false,
       cameraBatchStream: null,
       cameraBatchBusy: false,
-      ocrRunning: false
+      ocrRunning: false,
+      srcGen: 0,              // generasi foto, mencegah hasil async lama menimpa
+      cornersManual: false,   // pengguna sudah menggeser sudut sendiri
+      autoPoll: null,
+      baseCanvas: null,       // salinan foto sebelum putar berulang
+      rotTotal: 0
     };
 
     let toastTimer = null;
@@ -117,18 +122,27 @@
 
     /* ================= SUMBER FOTO ================= */
     function setSourceFromCanvas(canvas, bytes, label, opts) {
+      opts = opts || {};
+      const gen = ++state.srcGen;
+      state.cornersManual = false;
+      if (state.autoPoll) { clearInterval(state.autoPoll); state.autoPoll = null; }
+      if (!opts.keepBase) { state.baseCanvas = null; state.rotTotal = 0; }
       state.srcCanvas.width = canvas.width;
       state.srcCanvas.height = canvas.height;
       state.srcCanvas.getContext('2d').drawImage(canvas, 0, 0);
       state.origBytes = bytes;
       state.origLabel = label;
+      // JPEG untuk tampilan editor: jauh lebih ringan daripada PNG foto
+      // 3000 px. Generasi mencegah foto lama menimpa foto yang lebih baru
+      // bila pengguna memuat dua foto berurutan dengan cepat.
       state.srcCanvas.toBlob((b) => {
-        if (!b) return;
+        if (!b || gen !== state.srcGen) return;
         if (state.srcImgUrl) URL.revokeObjectURL(state.srcImgUrl);
         state.srcImgUrl = URL.createObjectURL(b);
         els.srcImg.src = state.srcImgUrl;
-      }, 'image/png');
-      resetCorners();
+      }, 'image/jpeg', 0.92);
+      if (opts.corners) { state.corners = opts.corners; drawCropOverlay(); }
+      else resetCorners();
       els.cropStage.hidden = false;
       state.warpColor = null; state.warpBw = null;
       els.warpStage.hidden = true;
@@ -148,29 +162,57 @@
       state.warpAdj = null;
       refreshOutputs();
       updateProgress();
-      if (opts && opts.skipAuto) {
-        els.cropStatus.textContent = 'Sudut halaman pada foto contoh telah terpasang. Anda dapat menggeser titik penanda apabila posisinya belum tepat.';
+      if (opts.skipAuto) {
+        if (!opts.corners) {
+          els.cropStatus.textContent = 'Sudut halaman pada foto contoh telah terpasang. Anda dapat menggeser titik penanda apabila posisinya belum tepat.';
+        }
       } else {
-        scheduleAutoDetect();
+        scheduleAutoDetect(gen);
       }
     }
 
-    let autoDetectTries = 0;
-    function scheduleAutoDetect() {
-      autoDetectTries = 0;
+    function applyAutoCrop(silent) {
+      if (!state.srcCanvas.width) {
+        if (!silent) toast('Silakan ambil atau unggah foto terlebih dahulu.');
+        return false;
+      }
+      if (!cvReady) {
+        if (!silent) toast('OpenCV belum siap. Anda dapat mengatur empat titik penanda secara manual.');
+        return false;
+      }
+      const found = detectCorners(state.srcCanvas);
+      if (found) {
+        state.corners = found;
+        drawCropOverlay();
+        els.cropStatus.textContent = 'Sudut halaman terdeteksi secara otomatis. Anda dapat menggeser titik penanda apabila posisinya belum tepat.';
+        if (!silent) toast('Sudut halaman berhasil terdeteksi. Silakan periksa titik penanda, kemudian terapkan pemotongan dan pelurusan.');
+        return true;
+      }
+      els.cropStatus.textContent = 'Sudut halaman belum terdeteksi dengan jelas. Silakan geser empat titik penanda secara manual, atau atur ulang ke bingkai penuh.';
+      if (!silent) toast('Tepi halaman tidak terdeteksi dengan jelas. Silakan geser empat titik penanda secara manual.');
+      return false;
+    }
+    function scheduleAutoDetect(gen) {
       els.cropStatus.textContent = 'Mendeteksi sudut halaman secara otomatis…';
-      const poll = setInterval(() => {
-        autoDetectTries++;
-        if (cvReady) {
-          clearInterval(poll);
-          runAutoCrop();
+      let tries = 0;
+      state.autoPoll = setInterval(() => {
+        tries++;
+        // Berhenti bila foto sudah diganti atau pengguna sudah menggeser
+        // sudut sendiri: deteksi otomatis tidak boleh menimpa koreksi manual.
+        if (gen !== state.srcGen || state.cornersManual) {
+          clearInterval(state.autoPoll); state.autoPoll = null;
           return;
         }
-        if (autoDetectTries >= 12) {
-          clearInterval(poll);
+        if (cvReady) {
+          clearInterval(state.autoPoll); state.autoPoll = null;
+          applyAutoCrop(true);
+          return;
+        }
+        if (tries >= 16) {
+          clearInterval(state.autoPoll); state.autoPoll = null;
           els.cropStatus.textContent = 'OpenCV belum siap. Anda dapat menggeser empat titik penanda secara manual atau memilih Deteksi Sudut Otomatis.';
         }
-      }, 600);
+      }, 500);
     }
 
     els.btnUpload.addEventListener('click', () => els.fileInput.click());
@@ -297,65 +339,307 @@
       return ty;
     }
 
+    /* ================= GEOMETRI + DETEKSI SUDUT ================= */
+    /* === DETEKSI SUDUT MULAI === */
+    function quadSignedArea(c) {
+      let a = 0;
+      for (let i = 0; i < 4; i++) {
+        const p = c[i], q = c[(i + 1) % 4];
+        a += p.x * q.y - q.x * p.y;
+      }
+      return a / 2;
+    }
+    // Ukuran keluaran warp dari rata-rata sisi berhadapan, dibatasi 2400 px.
+    // Dipakai label ukuran dan warp agar keduanya selalu sama persis.
+    function warpOutputSize(c) {
+      let W = Math.round((dist(c[0], c[1]) + dist(c[3], c[2])) / 2);
+      let H = Math.round((dist(c[0], c[3]) + dist(c[1], c[2])) / 2);
+      const cap = 2400, s = Math.min(1, cap / Math.max(W, H, 1));
+      W = Math.max(2, Math.round(W * s)); H = Math.max(2, Math.round(H * s));
+      return { w: W, h: H };
+    }
+    // Quad layak warp: cembung, tidak menyilang (bow-tie), tidak runtuh,
+    // sisi dan luas cukup, aspek masuk akal untuk halaman.
+    function isValidQuad(c, w, h) {
+      if (!c || c.length !== 4 || !w || !h) return false;
+      for (const p of c) {
+        if (!p || !isFinite(p.x) || !isFinite(p.y)) return false;
+        if (p.x < -2 || p.y < -2 || p.x > w + 2 || p.y > h + 2) return false;
+      }
+      let sign = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4];
+        const cross = (b.x - a.x) * (d.y - b.y) - (b.y - a.y) * (d.x - b.x);
+        if (Math.abs(cross) < 300) return false;
+        const s = cross > 0 ? 1 : -1;
+        if (sign === 0) sign = s; else if (s !== sign) return false;
+        if (dist(a, b) < Math.max(18, 0.025 * Math.min(w, h))) return false;
+      }
+      const area = Math.abs(quadSignedArea(c));
+      if (area < 0.015 * w * h || area > 1.02 * w * h) return false;
+      const size = warpOutputSize(c);
+      const aspect = size.w / size.h;
+      if (aspect < 0.22 || aspect > 4.5) return false;
+      return true;
+    }
+    // Urutkan 4 titik menjadi TL TR BR BL dari sudut terhadap titik pusat.
+    // Cara sum/diff lama bisa memilih titik yang sama dua kali pada halaman
+    // yang terputar mendekati 45 derajat, menghasilkan sudut ganda.
+    function orderPoints(pts) {
+      const cx = pts.reduce((s, p) => s + p.x, 0) / 4;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / 4;
+      const sorted = pts.slice().sort((a, b) =>
+        Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+      let start = 0, best = Infinity;
+      sorted.forEach((p, i) => { const v = p.x + p.y; if (v < best) { best = v; start = i; } });
+      const out = [];
+      for (let i = 0; i < 4; i++) out.push(sorted[(start + i) % 4]);
+      return out;
+    }
+    function quadAngleDev(c) {
+      // Rata-rata |cos| sudut quad: 0 untuk persegi panjang sempurna.
+      let sum = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = c[(i + 3) % 4], b = c[i], d = c[(i + 1) % 4];
+        const v1 = { x: a.x - b.x, y: a.y - b.y }, v2 = { x: d.x - b.x, y: d.y - b.y };
+        const m = Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1;
+        sum += Math.abs((v1.x * v2.x + v1.y * v2.y) / m);
+      }
+      return sum / 4;
+    }
+    function scoreQuadCandidate(pts, contourArea, dw, dh, weight) {
+      const c = orderPoints(pts);
+      if (!isValidQuad(c, dw, dh)) return null;
+      const areaRatio = Math.abs(quadSignedArea(c)) / (dw * dh);
+      if (areaRatio < 0.16 || areaRatio > 0.985) return null;
+      const size = warpOutputSize(c);
+      const aspect = size.w / size.h;
+      if (aspect < 0.3 || aspect > 3.4) return null;
+      const dev = quadAngleDev(c);
+      if (dev > 0.72) return null;
+      const rect = contourArea > 0 ? Math.min(1, Math.abs(quadSignedArea(c)) / contourArea) : 0.7;
+      const aspectScore = (aspect >= 0.5 && aspect <= 2.0) ? 1 : 0.82;
+      const score = Math.pow(areaRatio, 0.7) * (1 - 0.45 * dev) * (0.7 + 0.3 * rect) * aspectScore * (weight || 1);
+      return { corners: c, score, areaRatio };
+    }
+    // Deteksi sudut halaman pada canvas mana pun, dipakai crop manual,
+    // upload banyak foto, dan kamera banyak halaman. Beberapa strategi
+    // dicoba (Canny tetap, Canny kontras rendah, CLAHE, ambang adaptif,
+    // Otsu) lalu kandidat quad terbaik dipilih dengan skor, bukan sekadar
+    // kontur terbesar. Mengembalikan 4 sudut terurut atau null.
+    function detectCorners(srcCanvas) {
+      if (!srcCanvas || !srcCanvas.width || !cvReady) return null;
+      const mats = [];
+      const track = (m) => { mats.push(m); return m; };
+      try {
+        const sw = srcCanvas.width, sh = srcCanvas.height;
+        const detScale = Math.min(1, 1100 / Math.max(sw, sh));
+        const dw = Math.max(2, Math.round(sw * detScale)), dh = Math.max(2, Math.round(sh * detScale));
+        const small = document.createElement('canvas'); small.width = dw; small.height = dh;
+        const sctx = small.getContext('2d');
+        sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+        sctx.drawImage(srcCanvas, 0, 0, dw, dh);
+        const src = track(cv.imread(small));
+        const gray = track(new cv.Mat());
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+        const blur = track(new cv.Mat());
+        cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
+
+        const candidates = [];
+        const approxQuads = (cnt, contourArea, weight) => {
+          const peri = cv.arcLength(cnt, true);
+          if (!peri) return;
+          const epsList = [0.01, 0.015, 0.02, 0.03, 0.04];
+          for (const eps of epsList) {
+            const approx = track(new cv.Mat());
+            cv.approxPolyDP(cnt, approx, eps * peri, true);
+            if (approx.rows === 4) {
+              const pts = [];
+              for (let j = 0; j < 4; j++) pts.push({ x: approx.data32S[j * 2], y: approx.data32S[j * 2 + 1] });
+              const scored = scoreQuadCandidate(pts, contourArea, dw, dh, weight);
+              if (scored) candidates.push(scored);
+              return;
+            }
+          }
+          // Cadangan: convex hull kontur, lalu aproksimasi lagi.
+          const hull = track(new cv.Mat());
+          cv.convexHull(cnt, hull, false, true);
+          const hPeri = cv.arcLength(hull, true);
+          for (const eps of epsList) {
+            const approx = track(new cv.Mat());
+            cv.approxPolyDP(hull, approx, eps * hPeri, true);
+            if (approx.rows === 4) {
+              const pts = [];
+              for (let j = 0; j < 4; j++) pts.push({ x: approx.data32S[j * 2], y: approx.data32S[j * 2 + 1] });
+              const scored = scoreQuadCandidate(pts, contourArea, dw, dh, weight);
+              if (scored) candidates.push(scored);
+              return;
+            }
+          }
+        };
+        const collectFrom = (binary, weight) => {
+          const contours = track(new cv.MatVector());
+          const hier = track(new cv.Mat());
+          cv.findContours(binary, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+          const idx = [];
+          for (let i = 0; i < contours.size(); i++) idx.push(i);
+          const areas = idx.map((i) => {
+            const cnt = contours.get(i);
+            const a = cv.contourArea(cnt);
+            cnt.delete();
+            return a;
+          });
+          idx.sort((a, b) => areas[b] - areas[a]);
+          for (const i of idx.slice(0, 8)) {
+            if (areas[i] < dw * dh * 0.08) continue;
+            const cnt = contours.get(i);
+            try { approxQuads(cnt, areas[i], weight); }
+            finally { cnt.delete(); }
+          }
+        };
+        const kernel3 = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
+        const kernel5 = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5)));
+        const kernel9 = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(9, 9)));
+        const edgeStrategy = (grayIn, lo, hi) => {
+          const edges = track(new cv.Mat());
+          cv.Canny(grayIn, edges, lo, hi);
+          cv.morphologyEx(edges, edges, cv.MORPH_CLOSE, kernel5);
+          cv.dilate(edges, edges, kernel3);
+          collectFrom(edges, 1);
+        };
+        const strongEnough = () =>
+          candidates.some((cand) => cand.score >= 0.62);
+        // Strategi 1: Canny ambang tetap, andalan foto normal. Bila
+        // kandidatnya sudah kuat, strategi lain dilewati agar pemrosesan
+        // banyak halaman tetap cepat.
+        edgeStrategy(blur, 50, 150);
+        if (!strongEnough()) {
+        // Strategi 2: Canny ambang rendah untuk tepi halaman yang samar
+        // (meja terang, halaman krem, bayangan menipiskan kontras tepi).
+        edgeStrategy(blur, 18, 55);
+        // Strategi 3: CLAHE menaikkan kontras lokal sebelum Canny.
+        try {
+          const clahe = new cv.CLAHE(2.0, new cv.Size(8, 8));
+          const eq = track(new cv.Mat());
+          clahe.apply(blur, eq);
+          clahe.delete();
+          edgeStrategy(eq, 30, 90);
+        } catch (e) { /* CLAHE tidak tersedia di build ini */ }
+        // Strategi 4: ambang adaptif, halaman terang di atas meja lebih gelap.
+        try {
+          const ad = track(new cv.Mat());
+          cv.adaptiveThreshold(blur, ad, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 51, 10);
+          cv.morphologyEx(ad, ad, cv.MORPH_CLOSE, kernel9);
+          collectFrom(ad, 0.9);
+        } catch (e) { /* abaikan strategi ini */ }
+        // Strategi 5: Otsu dua arah, untuk halaman gelap di meja terang
+        // maupun sebaliknya.
+        try {
+          const otsu = track(new cv.Mat());
+          cv.threshold(blur, otsu, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+          const otsuClose = track(new cv.Mat());
+          cv.morphologyEx(otsu, otsuClose, cv.MORPH_CLOSE, kernel9);
+          collectFrom(otsuClose, 0.9);
+          const inv = track(new cv.Mat());
+          cv.bitwise_not(otsuClose, inv);
+          collectFrom(inv, 0.9);
+        } catch (e) { /* abaikan strategi ini */ }
+
+        }
+        if (!candidates.length) return null;
+        candidates.sort((a, b) => b.score - a.score);
+        let best = candidates[0];
+        // Kandidat lemah (kecil dan miring) lebih aman ditolak daripada
+        // meluruskan area yang salah; pengguna masih bisa manual.
+        if (best.score < 0.18) return null;
+        const corners = best.corners;
+        const scaled = corners.map((p) => ({
+          x: Math.min(sw, Math.max(0, p.x / detScale)),
+          y: Math.min(sh, Math.max(0, p.y / detScale))
+        }));
+        const ordered = orderPoints(scaled);
+        return isValidQuad(ordered, sw, sh) ? ordered : null;
+      } catch (err) {
+        return null;
+      } finally {
+        for (const m of mats) { try { m.delete(); } catch (e) {} }
+      }
+    }
+    /* === DETEKSI SUDUT SELESAI === */
+
     /* ================= EDITOR SUDUT CROP ================= */
-    function resetCorners() {
+    function fullFrameCorners() {
       const w = state.srcCanvas.width, h = state.srcCanvas.height;
-      const mx = w * 0.06, my = h * 0.06;
-      state.corners = [
-        { x: mx, y: my }, { x: w - mx, y: my },
-        { x: w - mx, y: h - my }, { x: mx, y: h - my }
-      ];
+      return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+    }
+    function resetCorners() {
+      state.corners = fullFrameCorners();
       drawCropOverlay();
     }
-    els.btnResetCorners.addEventListener('click', resetCorners);
-
+    els.btnResetCorners.addEventListener('click', () => {
+      if (!state.srcCanvas.width) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return; }
+      state.cornersManual = true;
+      resetCorners();
+      els.cropStatus.textContent = 'Sudut telah diatur ulang ke bingkai penuh. Silakan geser empat titik penanda ke sudut halaman.';
+    });
     function cropDims() {
       if (!state.corners) return null;
-      const c = state.corners;
-      return {
-        w: Math.round(Math.max(dist(c[0], c[1]), dist(c[3], c[2]))),
-        h: Math.round(Math.max(dist(c[0], c[3]), dist(c[1], c[2])))
-      };
+      return warpOutputSize(state.corners);
     }
+    let thumbQueued = false;
     function updateCropThumb() {
       if (!els.cropThumb || !state.srcCanvas.width || !state.corners) return;
-      const ctx = els.cropThumb.getContext('2d');
-      if (!ctx) return;
-      const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
-      const x0 = Math.max(0, Math.min.apply(null, xs)), y0 = Math.max(0, Math.min.apply(null, ys));
-      const x1 = Math.min(state.srcCanvas.width, Math.max.apply(null, xs)), y1 = Math.min(state.srcCanvas.height, Math.max.apply(null, ys));
-      ctx.fillStyle = '#EFEFEA'; ctx.fillRect(0, 0, els.cropThumb.width, els.cropThumb.height);
-      if (x1 > x0 && y1 > y0) {
-        try { ctx.drawImage(state.srcCanvas, x0, y0, x1 - x0, y1 - y0, 0, 0, els.cropThumb.width, els.cropThumb.height); } catch (e) {}
-      }
+      if (thumbQueued) return;
+      thumbQueued = true;
+      const run = () => {
+        thumbQueued = false;
+        if (!state.corners || !state.srcCanvas.width) return;
+        // Pratinjau adalah hasil warp sebenarnya dalam ukuran kecil,
+        // bukan kotak pembatas yang diregangkan.
+        const size = warpOutputSize(state.corners);
+        const s = Math.min(220 / size.w, 150 / size.h, 1);
+        const tw = Math.max(2, Math.round(size.w * s)), th = Math.max(2, Math.round(size.h * s));
+        try {
+          const thumb = warpJsTo(state.srcCanvas, state.corners, tw, th);
+          els.cropThumb.width = tw; els.cropThumb.height = th;
+          els.cropThumb.getContext('2d').drawImage(thumb, 0, 0);
+        } catch (e) { /* pratinjau gagal tidak menghentikan editor */ }
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+      else run();
     }
     function drawCropOverlay() {
       if (!state.corners) return;
       const w = state.srcCanvas.width, h = state.srcCanvas.height;
+      if (!w || !h) return;
+      // viewBox hanya sah pada elemen svg; polygon dan garis grid memakai
+      // koordinat piksel natural yang sama dengan titik sudut.
       if (els.cropSvg) els.cropSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       els.cropPoly.setAttribute('points', state.corners.map(p => p.x + ',' + p.y).join(' '));
-      const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
-      const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-      const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-      const setLine = (el, x1, y1, x2, y2) => {
+      // Grid sepertiga mengikuti perspektif quad: titik pada sisi atas
+      // dihubungkan ke titik yang sama pada sisi bawah, bukan kotak sumbu.
+      const c = state.corners;
+      const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      const setLine = (el, p, q) => {
         if (!el) return;
-        el.setAttribute('x1', x1); el.setAttribute('y1', y1);
-        el.setAttribute('x2', x2); el.setAttribute('y2', y2);
+        el.setAttribute('x1', p.x); el.setAttribute('y1', p.y);
+        el.setAttribute('x2', q.x); el.setAttribute('y2', q.y);
       };
-      setLine(els.gridV1, minX + (maxX - minX) / 3, minY, minX + (maxX - minX) / 3, maxY);
-      setLine(els.gridV2, minX + 2 * (maxX - minX) / 3, minY, minX + 2 * (maxX - minX) / 3, maxY);
-      setLine(els.gridH1, minX, minY + (maxY - minY) / 3, maxX, minY + (maxY - minY) / 3);
-      setLine(els.gridH2, minX, minY + 2 * (maxY - minY) / 3, maxX, minY + 2 * (maxY - minY) / 3);
+      setLine(els.gridV1, lerp(c[0], c[1], 1 / 3), lerp(c[3], c[2], 1 / 3));
+      setLine(els.gridV2, lerp(c[0], c[1], 2 / 3), lerp(c[3], c[2], 2 / 3));
+      setLine(els.gridH1, lerp(c[0], c[3], 1 / 3), lerp(c[1], c[2], 1 / 3));
+      setLine(els.gridH2, lerp(c[0], c[3], 2 / 3), lerp(c[1], c[2], 2 / 3));
       document.querySelectorAll('.handle').forEach((hd) => {
         const p = state.corners[Number(hd.dataset.i)];
         hd.style.left = (p.x / w * 100) + '%';
         hd.style.top = (p.y / h * 100) + '%';
+        hd.setAttribute('aria-valuetext', Math.round(p.x) + ', ' + Math.round(p.y));
       });
       const mids = [
-        { x: (state.corners[0].x + state.corners[1].x) / 2, y: (state.corners[0].y + state.corners[1].y) / 2 },
-        { x: (state.corners[1].x + state.corners[2].x) / 2, y: (state.corners[1].y + state.corners[2].y) / 2 },
-        { x: (state.corners[2].x + state.corners[3].x) / 2, y: (state.corners[2].y + state.corners[3].y) / 2 },
-        { x: (state.corners[3].x + state.corners[0].x) / 2, y: (state.corners[3].y + state.corners[0].y) / 2 }
+        { x: (c[0].x + c[1].x) / 2, y: (c[0].y + c[1].y) / 2 },
+        { x: (c[1].x + c[2].x) / 2, y: (c[1].y + c[2].y) / 2 },
+        { x: (c[2].x + c[3].x) / 2, y: (c[2].y + c[3].y) / 2 },
+        { x: (c[3].x + c[0].x) / 2, y: (c[3].y + c[0].y) / 2 }
       ];
       document.querySelectorAll('.edge-handle').forEach((hd) => {
         const p = mids[Number(hd.dataset.edge)];
@@ -363,28 +647,40 @@
         hd.style.top = (p.y / h * 100) + '%';
       });
       const d = cropDims();
-      if (els.cropSize && d) els.cropSize.textContent = 'Ukuran area potong: ' + d.w + ' x ' + d.h + ' px';
+      if (els.cropSize && d) els.cropSize.textContent = 'Ukuran hasil pelurusan: ' + d.w + ' x ' + d.h + ' px';
       updateCropThumb();
     }
-    function showLoupe(ev, idx) {
+    function showLoupe(idx) {
       if (!els.loupe || !els.loupeCanvas || !state.corners || !state.srcCanvas.width) return;
       const labels = ['1, Kiri Atas', '2, Kanan Atas', '3, Kanan Bawah', '4, Kiri Bawah'];
       const p = state.corners[idx];
       const wrapRect = els.cropWrap.getBoundingClientRect();
-      const px = (ev.clientX - wrapRect.left) / wrapRect.width * wrapRect.width;
-      const py = (ev.clientY - wrapRect.top) / wrapRect.height * wrapRect.height;
+      if (!wrapRect.width) return;
+      const cx = p.x / state.srcCanvas.width * wrapRect.width;
+      const cy = p.y / state.srcCanvas.height * wrapRect.height;
       els.loupe.hidden = false;
-      els.loupe.style.left = Math.min(Math.max(px - 66, 0), Math.max(0, wrapRect.width - 132)) + 'px';
-      els.loupe.style.top = Math.min(Math.max(py - 168, 0), Math.max(0, wrapRect.height - 150)) + 'px';
+      els.loupe.style.left = Math.min(Math.max(cx - 66, 0), Math.max(0, wrapRect.width - 132)) + 'px';
+      // Kaca pembesar di atas jari, atau di bawahnya bila sudut dekat tepi atas.
+      const top = cy > 175 ? cy - 168 : cy + 34;
+      els.loupe.style.top = Math.min(Math.max(top, 0), Math.max(0, wrapRect.height - 150)) + 'px';
       if (els.loupeLabel) els.loupeLabel.textContent = labels[idx] || '';
       const ctx = els.loupeCanvas.getContext('2d');
       if (!ctx) return;
-      const s = 90;
-      const sx = Math.min(Math.max(p.x - s / 2, 0), Math.max(0, state.srcCanvas.width - s));
-      const sy = Math.min(Math.max(p.y - s / 2, 0), Math.max(0, state.srcCanvas.height - s));
+      // Sudut selalu tepat di tengah kaca pembesar, termasuk di tepi foto:
+      // daerah sumber dipotong ke batas foto dan sisanya dibiarkan putih,
+      // sehingga garis silang tidak pernah berbohong.
+      const s = 110, out = 120, scale = out / s;
+      const sx0 = p.x - s / 2, sy0 = p.y - s / 2;
+      const clipX0 = Math.max(0, sx0), clipY0 = Math.max(0, sy0);
+      const clipX1 = Math.min(state.srcCanvas.width, sx0 + s);
+      const clipY1 = Math.min(state.srcCanvas.height, sy0 + s);
       try {
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 120, 120);
-        ctx.drawImage(state.srcCanvas, sx, sy, s, s, 0, 0, 120, 120);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out, out);
+        if (clipX1 > clipX0 && clipY1 > clipY0) {
+          ctx.drawImage(state.srcCanvas, clipX0, clipY0, clipX1 - clipX0, clipY1 - clipY0,
+            (clipX0 - sx0) * scale, (clipY0 - sy0) * scale,
+            (clipX1 - clipX0) * scale, (clipY1 - clipY0) * scale);
+        }
         ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(60, 120); ctx.moveTo(0, 60); ctx.lineTo(120, 60); ctx.stroke();
       } catch (e) {}
@@ -396,124 +692,195 @@
     }
     els.srcImg.addEventListener('load', drawCropOverlay);
 
+    function pointerToNatural(e) {
+      const rect = els.srcImg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      return {
+        x: (e.clientX - rect.left) / rect.width * state.srcCanvas.width,
+        y: (e.clientY - rect.top) / rect.height * state.srcCanvas.height
+      };
+    }
+    function clampToPhoto(p) {
+      return {
+        x: Math.min(Math.max(p.x, 0), state.srcCanvas.width),
+        y: Math.min(Math.max(p.y, 0), state.srcCanvas.height)
+      };
+    }
+    // Terapkan quad baru hanya bila tetap layak; bila tidak, coba gerak
+    // satu sumbu saja supaya sudut meluncur di sepanjang batas, bukan macet.
+    function trySetCorners(next) {
+      if (!isValidQuad(next, state.srcCanvas.width, state.srcCanvas.height)) return false;
+      state.corners = next;
+      drawCropOverlay();
+      return true;
+    }
+    function tryMoveCorner(idx, target) {
+      const cur = state.corners;
+      const mk = (x, y) => cur.map((p, i) => i === idx ? { x, y } : { x: p.x, y: p.y });
+      if (trySetCorners(mk(target.x, target.y))) return true;
+      if (trySetCorners(mk(target.x, cur[idx].y))) return true;
+      if (trySetCorners(mk(cur[idx].x, target.y))) return true;
+      return false;
+    }
+    function clampDelta(corners, dx, dy) {
+      const xs = corners.map(p => p.x), ys = corners.map(p => p.y);
+      return {
+        dx: Math.min(Math.max(dx, -Math.min.apply(null, xs)),
+          state.srcCanvas.width - Math.max.apply(null, xs)),
+        dy: Math.min(Math.max(dy, -Math.min.apply(null, ys)),
+          state.srcCanvas.height - Math.max.apply(null, ys))
+      };
+    }
+    function markManualCorners() {
+      state.cornersManual = true;
+      if (state.autoPoll) { clearInterval(state.autoPoll); state.autoPoll = null; }
+    }
+    function startDrag(el, e, onMove, onEnd) {
+      e.preventDefault();
+      e.stopPropagation();
+      markManualCorners();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      const move = (ev) => { ev.preventDefault(); onMove(ev); };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        if (onEnd) onEnd();
+        maybeRefreshWarp();
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    }
+
     document.querySelectorAll('.handle').forEach((hd) => {
       hd.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        hd.setPointerCapture(e.pointerId);
+        if (!state.corners) return;
         const idx = Number(hd.dataset.i);
-        const move = (ev) => {
-          const rect = els.srcImg.getBoundingClientRect();
-          const nx = (ev.clientX - rect.left) / rect.width * state.srcCanvas.width;
-          const ny = (ev.clientY - rect.top) / rect.height * state.srcCanvas.height;
-          state.corners[idx].x = Math.min(Math.max(nx, 0), state.srcCanvas.width);
-          state.corners[idx].y = Math.min(Math.max(ny, 0), state.srcCanvas.height);
-          drawCropOverlay();
-          showLoupe(ev, idx);
-        };
-        const up = () => {
-          hd.removeEventListener('pointermove', move);
-          hd.removeEventListener('pointerup', up);
-          hd.removeEventListener('pointercancel', up);
-          hideLoupe();
-          maybeRefreshWarp();
-        };
-        hd.addEventListener('pointermove', move);
-        hd.addEventListener('pointerup', up);
-        hd.addEventListener('pointercancel', up);
+        const start = pointerToNatural(e);
+        if (!start) return;
+        // Simpan selisih titik pegang terhadap sudut agar sudut tidak
+        // melompat ke posisi jari saat pertama kali disentuh.
+        const offset = { x: state.corners[idx].x - start.x, y: state.corners[idx].y - start.y };
+        showLoupe(idx);
+        startDrag(hd, e, (ev) => {
+          const p = pointerToNatural(ev);
+          if (!p) return;
+          tryMoveCorner(idx, clampToPhoto({ x: p.x + offset.x, y: p.y + offset.y }));
+          showLoupe(idx);
+        }, hideLoupe);
       });
     });
 
-    // Geser sisi: dua titik ujung sisi ikut bergerak sejajar.
+    // Geser sisi: dua titik ujung sisi bergerak bersama sejauh delta yang
+    // sama, dibatasi bersama agar sisi tidak terdistorsi di tepi foto.
     const edgePairs = [[0, 1], [1, 2], [2, 3], [3, 0]];
     document.querySelectorAll('.edge-handle').forEach((hd) => {
       hd.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        hd.setPointerCapture(e.pointerId);
+        if (!state.corners) return;
         const pair = edgePairs[Number(hd.dataset.edge)];
-        let lastX = e.clientX, lastY = e.clientY;
-        const move = (ev) => {
-          const rect = els.srcImg.getBoundingClientRect();
-          const dx = (ev.clientX - lastX) / rect.width * state.srcCanvas.width;
-          const dy = (ev.clientY - lastY) / rect.height * state.srcCanvas.height;
-          lastX = ev.clientX; lastY = ev.clientY;
-          pair.forEach((idx) => {
-            state.corners[idx].x = Math.min(Math.max(state.corners[idx].x + dx, 0), state.srcCanvas.width);
-            state.corners[idx].y = Math.min(Math.max(state.corners[idx].y + dy, 0), state.srcCanvas.height);
-          });
-          drawCropOverlay();
-        };
-        const up = () => {
-          hd.removeEventListener('pointermove', move);
-          hd.removeEventListener('pointerup', up);
-          hd.removeEventListener('pointercancel', up);
-          maybeRefreshWarp();
-        };
-        hd.addEventListener('pointermove', move);
-        hd.addEventListener('pointerup', up);
-        hd.addEventListener('pointercancel', up);
+        const startPointer = pointerToNatural(e);
+        if (!startPointer) return;
+        const startCorners = state.corners.map(p => ({ x: p.x, y: p.y }));
+        startDrag(hd, e, (ev) => {
+          const p = pointerToNatural(ev);
+          if (!p) return;
+          const raw = { dx: p.x - startPointer.x, dy: p.y - startPointer.y };
+          const tries = [raw, { dx: raw.dx, dy: 0 }, { dx: 0, dy: raw.dy }];
+          for (const t of tries) {
+            const d = clampDelta(startCorners, t.dx, t.dy);
+            const next = startCorners.map((pt, i) =>
+              pair.indexOf(i) >= 0 ? { x: pt.x + d.dx, y: pt.y + d.dy } : { x: pt.x, y: pt.y });
+            if (trySetCorners(next)) break;
+          }
+        });
       });
     });
 
-    // Geser tengah poligon: seluruh crop berpindah.
+    // Geser tengah poligon: seluruh area potong berpindah mengikuti total
+    // perpindahan jari sejak awal sentuhan.
+    function pointInQuad(p, c) {
+      let sign = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = c[i], b = c[(i + 1) % 4];
+        const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        const s = cross > 0 ? 1 : -1;
+        if (sign === 0) sign = s; else if (s !== sign) return false;
+      }
+      return true;
+    }
     els.cropWrap.addEventListener('pointerdown', (e) => {
       if (!state.corners || !state.srcCanvas.width) return;
-      if (e.target.closest('.handle, .edge-handle')) return;
-      e.preventDefault();
-      const rect = els.srcImg.getBoundingClientRect();
-      let lastX = e.clientX, lastY = e.clientY;
-      const start = state.corners.map(p => ({ x: p.x, y: p.y }));
-      const move = (ev) => {
-        const dx = (ev.clientX - lastX) / rect.width * state.srcCanvas.width;
-        const dy = (ev.clientY - lastY) / rect.height * state.srcCanvas.height;
-        lastX = ev.clientX; lastY = ev.clientY;
-        const xs = state.corners.map(p => p.x), ys = state.corners.map(p => p.y);
-        const cx = Math.min(0, Math.min.apply(null, xs)) * -1;
-        const maxDx = Math.max(0, state.srcCanvas.width - Math.max.apply(null, xs));
-        const minDx = -Math.min.apply(null, xs);
-        const minDy = -Math.min.apply(null, ys);
-        const maxDy = Math.max(0, state.srcCanvas.height - Math.max.apply(null, ys));
-        const useDx = Math.min(Math.max(dx, minDx), maxDx);
-        const useDy = Math.min(Math.max(dy, minDy), maxDy);
-        state.corners.forEach((p, i) => { p.x = start[i].x + 0; p.x = Math.min(Math.max(p.x + useDx, 0), state.srcCanvas.width); p.y = Math.min(Math.max(p.y + useDy, 0), state.srcCanvas.height); });
-        // Koreksi: hitung dari posisi awal agar tidak menumpuk.
-        const totalDx = state.corners[0].x - start[0].x, totalDy = state.corners[0].y - start[0].y;
-        state.corners.forEach((p, i) => { p.x = start[i].x + totalDx; p.y = start[i].y + totalDy; });
-        drawCropOverlay();
-      };
-      const up = (ev) => {
-        els.cropWrap.removeEventListener('pointermove', move);
-        els.cropWrap.removeEventListener('pointerup', up);
-        els.cropWrap.removeEventListener('pointercancel', up);
-        maybeRefreshWarp();
-      };
-      els.cropWrap.addEventListener('pointermove', move);
-      els.cropWrap.addEventListener('pointerup', up);
-      els.cropWrap.addEventListener('pointercancel', up);
+      if (e.target.closest && e.target.closest('.handle, .edge-handle')) return;
+      const startPointer = pointerToNatural(e);
+      if (!startPointer || !pointInQuad(startPointer, state.corners)) return;
+      const startCorners = state.corners.map(p => ({ x: p.x, y: p.y }));
+      startDrag(els.cropWrap, e, (ev) => {
+        const p = pointerToNatural(ev);
+        if (!p) return;
+        const d = clampDelta(startCorners, p.x - startPointer.x, p.y - startPointer.y);
+        trySetCorners(startCorners.map(pt => ({ x: pt.x + d.dx, y: pt.y + d.dy })));
+      });
     });
 
-    // Putar foto: canvas diputar, sudut kembali ke bingkai penuh.
+    // Putar foto dari salinan dasar yang belum terputar, sehingga putar
+    // berulang (terutama +/-5 derajat) tidak menumpuk blur dan baji putih.
+    // Sudut ikut ditransformasikan, bukan direset.
+    function transformCorners(corners, fromW, fromH, toW, toH, deg) {
+      const rad = deg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+      return corners.map((p) => {
+        const dx = p.x - fromW / 2, dy = p.y - fromH / 2;
+        return {
+          x: toW / 2 + dx * cos - dy * sin,
+          y: toH / 2 + dx * sin + dy * cos
+        };
+      });
+    }
     function rotateSource(deg) {
-      if (!state.srcCanvas.width) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return; }
-      const rad = deg * Math.PI / 180;
-      const w = state.srcCanvas.width, h = state.srcCanvas.height;
+      if (!state.srcCanvas.width || !state.corners) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return; }
+      if (!state.baseCanvas) {
+        state.baseCanvas = document.createElement('canvas');
+        state.baseCanvas.width = state.srcCanvas.width;
+        state.baseCanvas.height = state.srcCanvas.height;
+        state.baseCanvas.getContext('2d').drawImage(state.srcCanvas, 0, 0);
+        state.rotTotal = 0;
+      }
+      const base = state.baseCanvas;
+      // Sudut saat ini dikembalikan dulu ke koordinat foto dasar.
+      const cornersInBase = transformCorners(state.corners,
+        state.srcCanvas.width, state.srcCanvas.height, base.width, base.height, -state.rotTotal);
+      state.rotTotal = ((state.rotTotal + deg) % 360 + 360) % 360;
+      const rad = state.rotTotal * Math.PI / 180;
       const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
-      const nw = Math.round(w * cos + h * sin), nh = Math.round(w * sin + h * cos);
+      const nw = Math.round(base.width * cos + base.height * sin);
+      const nh = Math.round(base.width * sin + base.height * cos);
       const c = document.createElement('canvas'); c.width = nw; c.height = nh;
       const x = c.getContext('2d');
       x.fillStyle = '#ffffff'; x.fillRect(0, 0, nw, nh);
       x.translate(nw / 2, nh / 2); x.rotate(rad);
-      x.drawImage(state.srcCanvas, -w / 2, -h / 2);
-      setSourceFromCanvas(c, state.origBytes, 'Foto diputar');
-      toast('Foto telah diputar ' + deg + ' derajat. Titik sudut dikembalikan ke bingkai penuh.');
+      x.drawImage(base, -base.width / 2, -base.height / 2);
+      const moved = transformCorners(cornersInBase, base.width, base.height, nw, nh, state.rotTotal)
+        .map(p => ({ x: Math.min(Math.max(p.x, 0), nw), y: Math.min(Math.max(p.y, 0), nh) }));
+      const ordered = orderPoints(moved);
+      setSourceFromCanvas(c, state.origBytes, 'Foto diputar', {
+        skipAuto: true, keepBase: true,
+        corners: isValidQuad(ordered, nw, nh) ? ordered : null
+      });
+      els.cropStatus.textContent = 'Foto telah diputar. Titik sudut mengikuti posisi halaman dan tetap dapat Anda geser.';
+      toast('Foto telah diputar ' + deg + ' derajat.');
     }
     els.btnRotateLeft.addEventListener('click', () => rotateSource(-90));
     els.btnRotateRight.addEventListener('click', () => rotateSource(90));
     els.btnRotateFineLeft.addEventListener('click', () => rotateSource(-5));
     els.btnRotateFineRight.addEventListener('click', () => rotateSource(5));
 
-    // Keyboard: panah menggeser sudut, Shift = 1 px, tanpa Shift = 10 px.
+    // Keyboard: panah menggeser sudut atau sisi, Shift = 1 px, tanpa Shift = 10 px.
+    let kbWarpTimer = null;
+    function keyboardMoved() {
+      markManualCorners();
+      clearTimeout(kbWarpTimer);
+      kbWarpTimer = setTimeout(maybeRefreshWarp, 400);
+    }
     document.querySelectorAll('.handle').forEach((hd) => {
       hd.addEventListener('keydown', (e) => {
         const map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -521,13 +888,25 @@
         e.preventDefault();
         const step = e.shiftKey ? 1 : 10;
         const idx = Number(hd.dataset.i);
-        const dx = map[e.key][0] * step, dy = map[e.key][1] * step;
-        state.corners[idx].x = Math.min(Math.max(state.corners[idx].x + dx, 0), state.srcCanvas.width);
-        state.corners[idx].y = Math.min(Math.max(state.corners[idx].y + dy, 0), state.srcCanvas.height);
-        drawCropOverlay();
+        const cur = state.corners[idx];
+        if (tryMoveCorner(idx, clampToPhoto({
+          x: cur.x + map[e.key][0] * step, y: cur.y + map[e.key][1] * step
+        }))) keyboardMoved();
       });
     });
-
+    document.querySelectorAll('.edge-handle').forEach((hd) => {
+      hd.addEventListener('keydown', (e) => {
+        const map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (!map[e.key] || !state.corners) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 1 : 10;
+        const pair = edgePairs[Number(hd.dataset.edge)];
+        const d = clampDelta(state.corners, map[e.key][0] * step, map[e.key][1] * step);
+        const next = state.corners.map((pt, i) =>
+          pair.indexOf(i) >= 0 ? { x: pt.x + d.dx, y: pt.y + d.dy } : { x: pt.x, y: pt.y });
+        if (trySetCorners(next)) keyboardMoved();
+      });
+    });
 
     /* ================= OPENCV AUTO-CROP ================= */
     let cvReady = false;
@@ -551,125 +930,7 @@
       }
     }, 25000);
 
-    function orderPoints(pts) {
-      const sum = pts.map(p => p.x + p.y), diff = pts.map(p => p.x - p.y);
-      const tl = pts[sum.indexOf(Math.min.apply(null, sum))];
-      const br = pts[sum.indexOf(Math.max.apply(null, sum))];
-      const tr = pts[diff.indexOf(Math.max.apply(null, diff))];
-      const bl = pts[diff.indexOf(Math.min.apply(null, diff))];
-      return [tl, tr, br, bl];
-    }
-    function runAutoCrop() {
-      if (!state.srcCanvas.width) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return false; }
-      if (!cvReady) { toast('OpenCV belum siap. Anda dapat mengatur empat titik penanda secara manual.'); return false; }
-      els.btnAutoCrop.click();
-      return true;
-    }
-    // Deteksi sudut halaman pada canvas mana pun, dipakai crop manual
-    // dan upload banyak foto. Mengembalikan 4 sudut terurut, atau null
-    // bila tepi halaman tidak ditemukan jelas.
-    function detectCorners(srcCanvas) {
-      if (!srcCanvas || !srcCanvas.width || !cvReady) return null;
-      const mats = [];
-      const track = (m) => { mats.push(m); return m; };
-      try {
-        const sw = srcCanvas.width, sh = srcCanvas.height;
-        const detScale = Math.min(1, 1000 / Math.max(sw, sh));
-        const dw = Math.max(2, Math.round(sw * detScale)), dh = Math.max(2, Math.round(sh * detScale));
-        const small = document.createElement('canvas'); small.width = dw; small.height = dh;
-        small.getContext('2d').drawImage(srcCanvas, 0, 0, dw, dh);
-        const src = track(cv.imread(small));
-        const gray = track(new cv.Mat());
-        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-        // Ambang Canny adaptif dari median intensitas (tahan terhadap foto gelap/terang).
-        const hist = new Array(256).fill(0);
-        const gdata = gray.data;
-        for (let i = 0; i < gdata.length; i += 4) hist[gdata[i]]++;
-        let acc = 0, median = 127;
-        const half = gdata.length / 4 / 2;
-        for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= half) { median = i; break; } }
-        const lo = Math.max(0, Math.round(0.66 * median));
-        const hi = Math.min(255, Math.round(1.33 * median));
-        const blur = track(new cv.Mat());
-        cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
-        const edges = track(new cv.Mat());
-        cv.Canny(blur, edges, lo, hi);
-        const kernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
-        cv.dilate(edges, edges, kernel);
-        const contours = track(new cv.MatVector());
-        const hier = track(new cv.Mat());
-        cv.findContours(edges, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-        let best = null, bestArea = 0;
-        const tryContour = (cnt) => {
-          const area = cv.contourArea(cnt);
-          if (area <= bestArea) return;
-          const peri = cv.arcLength(cnt, true);
-          const approx = track(new cv.Mat());
-          cv.approxPolyDP(cnt, approx, 0.02 * peri, true);
-          if (approx.rows === 4) {
-            const pts = [];
-            for (let j = 0; j < 4; j++) pts.push({ x: approx.data32S[j * 2], y: approx.data32S[j * 2 + 1] });
-            best = pts; bestArea = area;
-          }
-        };
-        for (let i = 0; i < contours.size(); i++) {
-          const cnt = contours.get(i);
-          try { tryContour(cnt); } finally { cnt.delete(); }
-        }
-        if (!best) {
-          // Cadangan: convex hull dari kontur terbesar, lalu minAreaRect.
-          let big = null, bigArea = 0;
-          for (let i = 0; i < contours.size(); i++) {
-            const cnt = contours.get(i);
-            const a = cv.contourArea(cnt);
-            if (a > bigArea) { if (big) big.delete(); big = cnt; bigArea = a; } else cnt.delete();
-          }
-          if (big) {
-            try {
-              const hull = track(new cv.Mat());
-              cv.convexHull(big, hull, false, true);
-              const peri = cv.arcLength(hull, true);
-              const approx = track(new cv.Mat());
-              cv.approxPolyDP(hull, approx, 0.02 * peri, true);
-              if (approx.rows === 4) {
-                const pts = [];
-                for (let j = 0; j < 4; j++) pts.push({ x: approx.data32S[j * 2], y: approx.data32S[j * 2 + 1] });
-                best = pts; bestArea = bigArea;
-              }
-              if (!best) {
-                const rect = cv.minAreaRect(big);
-                const box = track(cv.RotatedRect.points(rect));
-                best = [];
-                for (let j = 0; j < 4; j++) best.push({ x: box.data32F[j * 2], y: box.data32F[j * 2 + 1] });
-                bestArea = bigArea;
-              }
-            } finally { big.delete(); }
-          }
-        }
-        if (best && bestArea > dw * dh * 0.15) {
-          return orderPoints(best.map((p) => ({ x: p.x / detScale, y: p.y / detScale })));
-        }
-        return null;
-      } catch (err) {
-        return null;
-      } finally {
-        for (const m of mats) { try { m.delete(); } catch (e) {} }
-      }
-    }
-    els.btnAutoCrop.addEventListener('click', () => {
-      if (!state.srcCanvas.width) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return; }
-      if (!cvReady) { toast('OpenCV belum siap. Anda dapat mengatur empat titik penanda secara manual.'); return; }
-      const found = detectCorners(state.srcCanvas);
-      if (found) {
-        state.corners = found;
-        drawCropOverlay();
-        els.cropStatus.textContent = 'Sudut halaman terdeteksi secara otomatis. Anda dapat menggeser titik penanda apabila posisinya belum tepat.';
-        toast('Sudut halaman berhasil terdeteksi. Silakan periksa titik penanda, kemudian terapkan pemotongan dan pelurusan.');
-      } else {
-        els.cropStatus.textContent = 'Sudut halaman belum terdeteksi dengan jelas. Silakan geser empat titik penanda secara manual.';
-        toast('Tepi halaman tidak terdeteksi dengan jelas. Silakan geser empat titik penanda secara manual.');
-      }
-    });
+    els.btnAutoCrop.addEventListener('click', () => applyAutoCrop(false));
 
     /* ================= WARP PERSPEKTIF + PREPROCESSING ================= */
     function solveLinear(A, b) {
@@ -701,35 +962,32 @@
     }
     function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-    function warpPerspectiveCv(srcCanvas, corners) {
+    function warpPerspectiveCv(srcCanvas, corners, W, H) {
       // Jalur cepat dan tajam lewat OpenCV; null kalau gagal agar fallback JS dipakai.
       if (!cvReady) return null;
-      let W = Math.round(Math.max(dist(corners[0], corners[1]), dist(corners[3], corners[2])));
-      let H = Math.round(Math.max(dist(corners[0], corners[3]), dist(corners[1], corners[2])));
-      const cap = 2400, s = Math.min(1, cap / Math.max(W, H));
-      W = Math.max(2, Math.round(W * s)); H = Math.max(2, Math.round(H * s));
       const mats = [];
       try {
         const src = cv.imread(srcCanvas); mats.push(src);
         const srcPts = cv.matFromArray(4, 1, cv.CV_32FC2, [corners[0].x, corners[0].y, corners[1].x, corners[1].y, corners[2].x, corners[2].y, corners[3].x, corners[3].y]); mats.push(srcPts);
-        const dstPts = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, W, 0, W, H, 0, H]); mats.push(dstPts);
+        // Sudut tujuan pada pusat piksel tepi (W-1, H-1), bukan di luar
+        // kanvas, agar tepi halaman tidak terpotong atau berbingkai putih.
+        const dstPts = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, W - 1, 0, W - 1, H - 1, 0, H - 1]); mats.push(dstPts);
         const M = cv.getPerspectiveTransform(srcPts, dstPts); mats.push(M);
         const dst = new cv.Mat(); mats.push(dst);
-        cv.warpPerspective(src, dst, M, new cv.Size(W, H), cv.INTER_LINEAR, cv.BORDER_CONSTANT, new cv.Scalar(255, 255, 255, 255));
+        const downscale = Math.max(W, H) / Math.max(dist(corners[0], corners[1]), dist(corners[0], corners[3]), 1);
+        const interp = downscale < 0.75 ? cv.INTER_AREA : cv.INTER_LINEAR;
+        cv.warpPerspective(src, dst, M, new cv.Size(W, H), interp, cv.BORDER_CONSTANT, new cv.Scalar(255, 255, 255, 255));
         const out = document.createElement('canvas'); out.width = W; out.height = H;
         cv.imshow(out, dst);
         return out;
       } catch (e) { return null; }
       finally { for (const m of mats) { try { m.delete(); } catch (e2) {} } }
     }
-    function warpPerspective(srcCanvas, corners) {
-      const cvOut = warpPerspectiveCv(srcCanvas, corners);
-      if (cvOut) return cvOut;
-      let W = Math.round(Math.max(dist(corners[0], corners[1]), dist(corners[3], corners[2])));
-      let H = Math.round(Math.max(dist(corners[0], corners[3]), dist(corners[1], corners[2])));
-      const cap = 2400, s = Math.min(1, cap / Math.max(W, H));
-      W = Math.max(2, Math.round(W * s)); H = Math.max(2, Math.round(H * s));
-      const dst = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+    // Warp perspektif murni JS ke ukuran tertentu, interpolasi bilinear
+    // dengan koordinat sumber dijepit ke tepi foto: tidak ada baji hitam
+    // di tepi hasil seperti versi lama.
+    function warpJsTo(srcCanvas, corners, W, H) {
+      const dst = [{ x: 0, y: 0 }, { x: W - 1, y: 0 }, { x: W - 1, y: H - 1 }, { x: 0, y: H - 1 }];
       const Hm = homography(dst, corners); // petakan piksel keluaran -> sumber
       const sw = srcCanvas.width, sh = srcCanvas.height;
       const sdata = srcCanvas.getContext('2d').getImageData(0, 0, sw, sh);
@@ -740,12 +998,20 @@
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const w = Hm[6] * x + Hm[7] * y + Hm[8];
-          const sx = (Hm[0] * x + Hm[1] * y + Hm[2]) / w;
-          const sy = (Hm[3] * x + Hm[4] * y + Hm[5]) / w;
+          let sx = (Hm[0] * x + Hm[1] * y + Hm[2]) / w;
+          let sy = (Hm[3] * x + Hm[4] * y + Hm[5]) / w;
           const o = (y * W + x) * 4;
-          if (sx < 0 || sy < 0 || sx >= sw - 1 || sy >= sh - 1) { od[o + 3] = 255; continue; }
-          const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
-          const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+          if (!isFinite(sx) || !isFinite(sy)) {
+            od[o] = 255; od[o + 1] = 255; od[o + 2] = 255; od[o + 3] = 255;
+            continue;
+          }
+          sx = Math.min(Math.max(sx, 0), sw - 1);
+          sy = Math.min(Math.max(sy, 0), sh - 1);
+          const x0 = Math.floor(sx), y0 = Math.floor(sy);
+          const x1 = Math.min(x0 + 1, sw - 1), y1 = Math.min(y0 + 1, sh - 1);
+          const fx = sx - x0, fy = sy - y0;
+          const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4;
+          const i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
           for (let ch = 0; ch < 3; ch++) {
             const top = sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx;
             const bot = sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx;
@@ -756,6 +1022,21 @@
       }
       octx.putImageData(odata, 0, 0);
       return out;
+    }
+    function warpPerspective(srcCanvas, corners) {
+      // Quad tidak layak tidak pernah di-warp apa adanya: pakai bingkai
+      // penuh agar halaman tetap utuh dan dapat diproses ulang.
+      let use = corners;
+      if (!isValidQuad(use, srcCanvas.width, srcCanvas.height)) {
+        use = [
+          { x: 0, y: 0 }, { x: srcCanvas.width, y: 0 },
+          { x: srcCanvas.width, y: srcCanvas.height }, { x: 0, y: srcCanvas.height }
+        ];
+      }
+      const size = warpOutputSize(use);
+      const cvOut = warpPerspectiveCv(srcCanvas, use, size.w, size.h);
+      if (cvOut) return cvOut;
+      return warpJsTo(srcCanvas, use, size.w, size.h);
     }
 
     // Latar dinormalisasi dari blur kotak (integral image) agar bayangan tidak
@@ -1056,6 +1337,10 @@
 
     function doWarp(scroll) {
       if (!state.corners) { toast('Silakan ambil atau unggah foto terlebih dahulu.'); return; }
+      if (!isValidQuad(state.corners, state.srcCanvas.width, state.srcCanvas.height)) {
+        toast('Posisi titik sudut belum membentuk halaman yang wajar. Silakan atur ulang ke bingkai penuh, kemudian geser titik ke sudut halaman.');
+        return;
+      }
       els.btnWarp.disabled = true;
       els.btnWarp.textContent = 'Meluruskan halaman…';
       setTimeout(() => {
@@ -1256,6 +1541,7 @@
     function resetForNextPhoto() {
       state.warpColor = null; state.warpBw = null; state.warpAdj = null;
       state.origBytes = 0; state.origLabel = '-'; state.corners = null;
+      state.baseCanvas = null; state.rotTotal = 0; state.srcGen++;
       els.cropStage.hidden = true;
       els.warpStage.hidden = true;
       els.btnWarp.disabled = true;

@@ -184,8 +184,8 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 }
 .stage.solid { border-style: solid; }
 .stage video, .stage img, .stage canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
-.crop-wrap { position: relative; line-height: 0; }
-.crop-wrap img { user-select: none; -webkit-user-drag: none; }
+.crop-wrap { position: relative; line-height: 0; touch-action: pan-y; cursor: move; }
+.crop-wrap img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .crop-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Bingkai sudut alat bidik: empat siku hitam di sudut bingkai, plus garis merah
    tipis yang melintasi bingkai sedikit lebih lebar dari framenya. */
@@ -219,7 +219,7 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 .grid-line { stroke: rgba(255,255,255,0.75); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .crop-size { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); margin-top: 10px; font-variant-numeric: tabular-nums; }
 .thumb-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.thumb-row canvas { width: 110px; height: 75px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.thumb-row canvas { width: auto; height: 75px; max-width: 140px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 .thumb-row span { font-size: 12.5px; color: var(--muted); }
 .corner-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
 .corner-legend b {
@@ -375,7 +375,7 @@ input[type="range"]::-moz-range-thumb {
   flex: 1; min-height: 0; background: var(--slab); border: 1px solid var(--line);
   border-radius: 12px; overflow: hidden;
 }
-.camera-batch-frame video { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--slab); }
+.camera-batch-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--slab); }
 .camera-batch-status { font-size: 14px; font-weight: 600; color: var(--ink-2); min-height: 22px; }
 .camera-batch-error {
   background: var(--surface-2); border: 1px solid var(--ink); border-radius: 12px;

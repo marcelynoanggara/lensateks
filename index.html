@@ -98,7 +98,7 @@
           </div>
           <div class="stage" id="cropStage" hidden>
             <div class="crop-wrap" id="cropWrap">
-              <img id="srcImg" alt="Foto halaman yang akan dipotong dan diluruskan" />
+              <img id="srcImg" alt="Foto halaman yang akan dipotong dan diluruskan" draggable="false" />
               <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
                 <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
@@ -120,11 +120,11 @@
             <p class="crop-size" id="cropSize">Ukuran area potong: belum ada foto</p>
             <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau area potong saat ini. Pratinjau akan diperbarui ketika Anda menggeser titik penanda.</span></div>
             <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b> Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
-            <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke setiap sudut halaman. Anda juga dapat menggeser <b>sisi</b> untuk menyesuaikan satu sisi, atau menggeser <b>bagian tengah poligon</b> untuk memindahkan seluruh area potong. Kaca pembesar akan ditampilkan saat Anda menarik titik pada layar sentuh agar posisinya lebih tepat.</p>
+            <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke setiap sudut halaman. Anda juga dapat menggeser <b>sisi</b> untuk menyesuaikan satu sisi, atau menggeser <b>bagian tengah poligon</b> untuk memindahkan seluruh area potong. Kaca pembesar akan ditampilkan saat Anda menarik titik pada layar sentuh agar posisinya lebih tepat. Apabila deteksi otomatis tidak tepat, gunakan Atur Ulang ke Bingkai Penuh, kemudian geser titik secara manual.</p>
             <p class="hint" id="cropStatus">Menunggu foto.</p>
             <div class="btn-row">
               <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis</button>
-              <button class="btn" id="btnResetCorners">Atur Ulang Sudut</button>
+              <button class="btn" id="btnResetCorners">Atur Ulang ke Bingkai Penuh</button>
             </div>
             <div class="btn-row">
               <button class="btn" id="btnRotateLeft">Putar 90 Derajat ke Kiri</button>
