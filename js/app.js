@@ -42,7 +42,10 @@
       btnCameraBatch: $('btnCameraBatch'), cameraBatchView: $('cameraBatchView'),
       cameraBatchVideo: $('cameraBatchVideo'), cameraBatchCount: $('cameraBatchCount'),
       cameraBatchStatus: $('cameraBatchStatus'), cameraBatchError: $('cameraBatchError'),
-      btnCapturePage: $('btnCapturePage'), btnCameraDone: $('btnCameraDone')
+      btnCapturePage: $('btnCapturePage'), btnCameraDone: $('btnCameraDone'),
+      editPageBanner: $('editPageBanner'), editPageLabel: $('editPageLabel'),
+      btnSaveEditedPage: $('btnSaveEditedPage'), btnCancelEditPage: $('btnCancelEditPage'),
+      pdfHint: $('pdfHint')
     };
 
     const state = {
@@ -64,7 +67,8 @@
       ocrWorkerStarting: null,
       ocrCancel: false,
       ocrPass: { index: 0, total: 1, label: '' },
-      pages: [],              // [{dataUrl, w, h}] halaman tersimpan, hanya di memori tab
+      pages: [],              // [{dataUrl,w,h,srcDataUrl,srcW,srcH,corners,ocrText}] hanya di memori tab
+      editingPage: null,      // indeks halaman yang sedang diluruskan ulang, null bila tidak ada
       multiBusy: false,
       cameraBatchStream: null,
       cameraBatchBusy: false,
@@ -1356,7 +1360,7 @@
           if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
           if (els.btnOcrMax) els.btnOcrMax.disabled = false;
           if (els.btnOcrLine) els.btnOcrLine.disabled = false;
-          if (els.btnSavePage) els.btnSavePage.disabled = false;
+          if (els.btnSavePage) els.btnSavePage.disabled = state.editingPage != null;
           els.statusOcr.textContent = 'Siap untuk OCR';
           if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           refreshOutputs();
@@ -1380,15 +1384,114 @@
     if (els.contrastRange) els.contrastRange.addEventListener('input', onBcChange);
 
     /* ================= DAFTAR HALAMAN (BANYAK HALAMAN) ================= */
-    // Halaman tersimpan hanya sebagai JPEG dataURL kecil di memori tab,
-    // tidak pernah ke localStorage dan tidak diunggah ke mana pun.
-    // Batas 100 halaman supaya memori HP tidak habis di tengah pindai.
+    // Setiap halaman menyimpan dua JPEG kecil di memori tab: hasil
+    // pelurusan untuk OCR dan PDF, serta foto asli sebelum dipotong
+    // beserta koordinat sudutnya, supaya halaman dapat diluruskan ulang
+    // satu per satu kapan pun. Tidak pernah ke localStorage dan tidak
+    // diunggah ke mana pun. Batas 100 halaman supaya memori HP tidak
+    // habis di tengah pindai.
     const MAX_PAGES = 100;
+    function cloneCorners(corners) {
+      return corners ? corners.map((pt) => ({ x: pt.x, y: pt.y })) : null;
+    }
+    // Kecilkan canvas menjadi JPEG dataURL. mode 'width' membatasi lebar,
+    // mode 'longest' membatasi sisi terpanjang. Mengembalikan skala yang
+    // dipakai agar koordinat sudut dapat diskalakan mengikuti gambar.
+    function canvasToStoredJpeg(canvas, cap, quality, mode) {
+      const base = mode === 'longest' ? Math.max(canvas.width, canvas.height) : canvas.width;
+      const s = Math.min(1, cap / Math.max(1, base));
+      const w = Math.max(1, Math.round(canvas.width * s));
+      const h = Math.max(1, Math.round(canvas.height * s));
+      const out = document.createElement('canvas');
+      out.width = w; out.height = h;
+      out.getContext('2d').drawImage(canvas, 0, 0, w, h);
+      const dataUrl = out.toDataURL('image/jpeg', quality);
+      out.width = 0; out.height = 0;
+      return { dataUrl, w, h, scale: s };
+    }
+    // Bangun objek halaman dari hasil pelurusan, foto asli, dan sudutnya.
+    // Hasil pelurusan maks lebar 1600px, foto asli maks sisi terpanjang
+    // 2000px, keduanya JPEG kualitas 0,8: cukup tajam untuk diluruskan
+    // ulang dan dibaca OCR, tetapi tetap ringan untuk 100 halaman.
+    function buildPageRecord(warpedCanvas, srcCanvas, corners) {
+      const warped = canvasToStoredJpeg(warpedCanvas, 1600, 0.8, 'width');
+      const src = srcCanvas ? canvasToStoredJpeg(srcCanvas, 2000, 0.8, 'longest') : null;
+      return {
+        dataUrl: warped.dataUrl, w: warped.w, h: warped.h,
+        srcDataUrl: src ? src.dataUrl : warped.dataUrl,
+        srcW: src ? src.w : warped.w,
+        srcH: src ? src.h : warped.h,
+        corners: corners && src
+          ? corners.map((pt) => ({ x: pt.x * src.scale, y: pt.y * src.scale }))
+          : null,
+        ocrText: null
+      };
+    }
+    function pagesHaveOcrText() {
+      return state.pages.some((pg) => pg.ocrText != null);
+    }
+    // Petunjuk dan label tombol PDF selalu menyebut jenis PDF yang akan
+    // dibuat: teks terpisah per halaman, gambar per halaman, atau teks
+    // satu halaman.
+    function updatePdfHint() {
+      const n = state.pages.length;
+      if (els.btnDlPdf) {
+        els.btnDlPdf.textContent = n ? 'Unduh PDF (' + n + ' halaman)' : 'Unduh PDF';
+      }
+      if (!els.pdfHint) return;
+      if (n && pagesHaveOcrText()) {
+        els.pdfHint.textContent = 'PDF berisi teks ' + n + ' halaman, satu halaman PDF untuk setiap halaman buku yang dipindai, dengan judul Halaman 1 sampai Halaman ' + n + ' dan penanda nama pemindai. Paragraf satu halaman buku tidak mengalir ke halaman berikutnya.';
+      } else if (n) {
+        els.pdfHint.textContent = 'PDF berisi gambar ' + n + ' halaman, satu gambar untuk setiap halaman PDF, dengan penanda nama pemindai. Jalankan OCR Semua Halaman pada Tahap 3 apabila Anda menginginkan PDF teks yang terpisah per halaman buku.';
+      } else {
+        els.pdfHint.textContent = 'PDF berisi teks hasil OCR dengan penanda nama pemindai.';
+      }
+    }
+    // Susun ulang kolom teks gabungan dari teks OCR per halaman yang
+    // tersimpan. Halaman yang belum dibaca, atau yang baru diluruskan
+    // ulang, diberi catatan jujur, bukan teks lama yang sudah tidak cocok.
+    function rebuildCombinedOcrText() {
+      if (!state.pages.length) return;
+      if (!pagesHaveOcrText()) {
+        els.ocrText.value = '';
+      } else {
+        els.ocrText.value = state.pages.map((pg, i) =>
+          '--- Halaman ' + (i + 1) + ' ---\n' +
+          (pg.ocrText == null
+            ? '(Halaman ini belum dibaca. Silakan jalankan OCR Semua Halaman.)'
+            : (pg.ocrText || '(Halaman ini tidak berhasil dibaca)'))
+        ).join('\n\n');
+      }
+      els.ocrText.scrollTop = 0;
+      updateTextStats();
+      refreshOutputs();
+      updatePdfHint();
+    }
+    // Apabila pengguna menyunting kolom teks gabungan, suntingan itu
+    // dikembalikan ke teks per halaman sebelum PDF dibuat atau sebelum
+    // teks gabungan disusun ulang, selama pemisah halamannya utuh.
+    function syncPerPageTextFromTextarea() {
+      const n = state.pages.length;
+      if (!n) return false;
+      const parts = els.ocrText.value.split(/^--- Halaman (\d+) ---\s*$/m);
+      // parts: [sebelum, nomor, isi, nomor, isi, ...]
+      if (parts.length !== n * 2 + 1) return false;
+      const texts = [];
+      for (let i = 0; i < n; i++) {
+        if (Number(parts[i * 2 + 1]) !== i + 1) return false;
+        let body = (parts[i * 2 + 2] || '').trim();
+        if (body === '(Halaman ini tidak berhasil dibaca)') body = '';
+        else if (body.indexOf('(Halaman ini belum dibaca') === 0) body = null;
+        texts.push(body);
+      }
+      texts.forEach((t, i) => { state.pages[i].ocrText = t; });
+      return true;
+    }
     function renderPageList() {
       const n = state.pages.length;
       if (els.pageCount) els.pageCount.textContent = n + ' halaman';
       if (els.pageListEmpty) els.pageListEmpty.hidden = n > 0;
-      if (els.btnClearPages) els.btnClearPages.disabled = n === 0 || state.multiBusy;
+      if (els.btnClearPages) els.btnClearPages.disabled = n === 0 || state.multiBusy || state.ocrRunning;
       if (els.btnMultiUpload) els.btnMultiUpload.disabled = state.multiBusy;
       if (els.btnCameraBatch) els.btnCameraBatch.disabled = state.multiBusy;
       if (els.cameraBatchCount) els.cameraBatchCount.textContent = n + ' halaman tersimpan';
@@ -1401,23 +1504,44 @@
         state.pages.forEach((pg, i) => {
           const item = document.createElement('div');
           item.className = 'page-item';
+          // Gambar halaman adalah tombol: ketuk untuk meluruskan ulang
+          // halaman ini saja pada Tahap 2.
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'page-thumb-btn';
+          thumbBtn.disabled = state.multiBusy || state.ocrRunning;
+          thumbBtn.setAttribute('aria-label', 'Luruskan ulang halaman ' + (i + 1));
           const img = document.createElement('img');
           img.src = pg.dataUrl;
           img.alt = 'Halaman ' + (i + 1);
-          const num = document.createElement('div');
+          const num = document.createElement('span');
           num.className = 'page-num';
           num.textContent = 'Halaman ' + (i + 1);
+          const editLabel = document.createElement('span');
+          editLabel.className = 'page-edit-label';
+          editLabel.textContent = 'Ketuk untuk meluruskan';
+          thumbBtn.appendChild(img); thumbBtn.appendChild(num); thumbBtn.appendChild(editLabel);
+          thumbBtn.addEventListener('click', () => openPageEditor(i));
           const del = document.createElement('button');
           del.type = 'button';
           del.className = 'page-del';
           del.textContent = 'Hapus';
+          del.disabled = state.multiBusy || state.ocrRunning;
           del.setAttribute('aria-label', 'Hapus halaman ' + (i + 1));
           del.addEventListener('click', () => {
+            const hadText = pagesHaveOcrText();
+            syncPerPageTextFromTextarea();
             state.pages.splice(i, 1);
+            if (state.editingPage != null) {
+              if (i === state.editingPage) exitEditMode();
+              else if (i < state.editingPage) { state.editingPage--; updateEditBanner(); }
+            }
             renderPageList();
+            if (hadText) rebuildCombinedOcrText();
+            else { refreshOutputs(); updatePdfHint(); }
             toast('Halaman ' + (i + 1) + ' telah dihapus dari daftar.');
           });
-          item.appendChild(img); item.appendChild(num); item.appendChild(del);
+          item.appendChild(thumbBtn); item.appendChild(del);
           els.pageList.appendChild(item);
         });
       }
@@ -1425,24 +1549,88 @@
         els.cardCapture.classList.add('done');
         if (els.btnDlPdf) els.btnDlPdf.disabled = false;
       }
+      updatePdfHint();
       updateProgress();
     }
-    // Simpan satu canvas hasil luruskan sebagai halaman: kecilkan ke
-    // lebar maks 1600px, JPEG kualitas 0,8, cukup tajam untuk OCR dan PDF.
-    function addPageFromCanvas(canvas) {
+    // Simpan satu halaman beserta foto asli dan sudutnya, supaya hasil
+    // pelurusan otomatisnya tidak terkunci dan dapat diperbaiki manual.
+    function addPageFromCanvas(warpedCanvas, srcCanvas, corners) {
       if (state.pages.length >= MAX_PAGES) return false;
-      const maxW = 1600;
-      const s = Math.min(1, maxW / canvas.width);
-      const out = document.createElement('canvas');
-      out.width = Math.max(1, Math.round(canvas.width * s));
-      out.height = Math.max(1, Math.round(canvas.height * s));
-      out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-      const dataUrl = out.toDataURL('image/jpeg', 0.8);
-      out.width = 0; out.height = 0;
-      state.pages.push({ dataUrl, w: Math.max(1, Math.round(canvas.width * s)), h: Math.max(1, Math.round(canvas.height * s)) });
+      state.pages.push(buildPageRecord(warpedCanvas, srcCanvas, corners));
       renderPageList();
       return true;
     }
+    /* Meluruskan ulang satu halaman dari Daftar Halaman. Foto asli dan
+       sudut tersimpan dimuat ke editor Tahap 2 yang sama, diberi label
+       halaman yang sedang diedit, lalu disimpan kembali ke posisi yang
+       sama atau dibatalkan tanpa mengubah halaman tersebut. */
+    function updateEditBanner() {
+      const i = state.editingPage;
+      if (els.editPageBanner) els.editPageBanner.hidden = i == null;
+      if (i != null) {
+        if (els.editPageLabel) els.editPageLabel.textContent = 'Mengedit Halaman ' + (i + 1);
+        if (els.btnSaveEditedPage) els.btnSaveEditedPage.textContent = 'Simpan Halaman ' + (i + 1);
+      }
+    }
+    function exitEditMode() {
+      state.editingPage = null;
+      updateEditBanner();
+    }
+    async function openPageEditor(index) {
+      const pg = state.pages[index];
+      if (!pg) return;
+      if (state.ocrRunning) { toast('OCR Semua Halaman sedang berjalan. Mohon tunggu hingga proses selesai sebelum meluruskan ulang halaman.'); return; }
+      if (state.multiBusy) { toast('Foto sedang diproses. Mohon tunggu hingga selesai sebelum meluruskan ulang halaman.'); return; }
+      let canvas = null;
+      try {
+        canvas = await canvasFromDataUrl(pg.srcDataUrl || pg.dataUrl);
+      } catch (e) {
+        toast('Foto asli halaman ' + (index + 1) + ' tidak berhasil dimuat. Halaman tersebut tidak berubah.');
+        return;
+      }
+      state.editingPage = index;
+      const corners = pg.corners && isValidQuad(pg.corners, canvas.width, canvas.height)
+        ? cloneCorners(pg.corners) : null;
+      setSourceFromCanvas(canvas, Math.round((pg.srcDataUrl || '').length * 3 / 4),
+        'Mengedit Halaman ' + (index + 1), { skipAuto: true, corners });
+      if (!corners) resetCorners();
+      state.cornersManual = true;
+      if (els.btnSavePage) els.btnSavePage.disabled = true;
+      updateEditBanner();
+      els.statusProcess.textContent = 'Mengedit Halaman ' + (index + 1);
+      els.cropStatus.textContent = 'Anda sedang meluruskan ulang Halaman ' + (index + 1) + '. Geser titik penanda ke sudut halaman, kemudian pilih Simpan Halaman ' + (index + 1) + '.';
+      scrollToCard(els.cardProcess);
+      toast('Halaman ' + (index + 1) + ' dibuka untuk diluruskan ulang. Halaman lain tidak berubah.');
+    }
+    function saveEditedPage() {
+      const index = state.editingPage;
+      if (index == null || !state.pages[index]) { exitEditMode(); return; }
+      if (!state.corners || !isValidQuad(state.corners, state.srcCanvas.width, state.srcCanvas.height)) {
+        toast('Posisi titik sudut belum membentuk halaman yang wajar. Silakan atur ulang ke bingkai penuh, kemudian geser titik ke sudut halaman.');
+        return;
+      }
+      syncPerPageTextFromTextarea();
+      const warped = applyBrightContrast(warpPerspective(state.srcCanvas, state.corners));
+      const record = buildPageRecord(warped, state.srcCanvas, state.corners);
+      record.ocrText = null; // gambar berubah, teks lama tidak lagi cocok
+      state.pages[index] = record;
+      exitEditMode();
+      renderPageList();
+      rebuildCombinedOcrText();
+      resetForNextPhoto();
+      scrollToCard(els.cardCapture);
+      toast('Halaman ' + (index + 1) + ' telah diluruskan ulang dan disimpan. Teks OCR halaman tersebut dihapus dan perlu dibaca ulang melalui OCR Semua Halaman.');
+    }
+    function cancelEditPage() {
+      const index = state.editingPage;
+      exitEditMode();
+      resetForNextPhoto();
+      renderPageList();
+      scrollToCard(els.cardCapture);
+      if (index != null) toast('Penyuntingan Halaman ' + (index + 1) + ' dibatalkan. Halaman tersebut tidak berubah.');
+    }
+    if (els.btnSaveEditedPage) els.btnSaveEditedPage.addEventListener('click', saveEditedPage);
+    if (els.btnCancelEditPage) els.btnCancelEditPage.addEventListener('click', cancelEditPage);
     // Baca satu berkas foto menjadi canvas, orientasi EXIF dihormati,
     // sisi terpanjang dibatasi 3000px seperti unggahan satu foto.
     async function canvasFromFile(file) {
@@ -1502,7 +1690,7 @@
             ];
           }
           warped = warpPerspective(canvas, corners);
-          if (addPageFromCanvas(warped)) added++; else skippedCap++;
+          if (addPageFromCanvas(warped, canvas, corners)) added++; else skippedCap++;
         } catch (e) {
           failed++;
         } finally {
@@ -1531,6 +1719,7 @@
     if (els.btnClearPages) {
       els.btnClearPages.addEventListener('click', () => {
         state.pages = [];
+        exitEditMode();
         renderPageList();
         refreshOutputs();
         toast('Seluruh halaman telah dihapus dari daftar.');
@@ -1539,6 +1728,7 @@
     // Jalur kamera berurutan: simpan halaman yang sudah lurus, lalu
     // kosongkan Bab 1 dan Bab 2 supaya siap foto halaman berikutnya.
     function resetForNextPhoto() {
+      exitEditMode();
       state.warpColor = null; state.warpBw = null; state.warpAdj = null;
       state.origBytes = 0; state.origLabel = '-'; state.corners = null;
       state.baseCanvas = null; state.rotTotal = 0; state.srcGen++;
@@ -1559,12 +1749,13 @@
     }
     if (els.btnSavePage) {
       els.btnSavePage.addEventListener('click', () => {
+        if (state.editingPage != null) { toast('Anda sedang meluruskan ulang Halaman ' + (state.editingPage + 1) + '. Silakan gunakan tombol Simpan Halaman ' + (state.editingPage + 1) + ' pada bagian atas Tahap 2.'); return; }
         if (!state.warpColor) { toast('Silakan luruskan foto terlebih dahulu sebelum menyimpan halaman.'); return; }
         if (state.pages.length >= MAX_PAGES) {
           toast('Daftar halaman telah mencapai batas maksimum ' + MAX_PAGES + ' halaman. Silakan hapus sebagian halaman atau proses daftar yang tersedia terlebih dahulu.');
           return;
         }
-        addPageFromCanvas(state.warpAdj || state.warpColor);
+        addPageFromCanvas(state.warpAdj || state.warpColor, state.srcCanvas, state.corners);
         toast('Halaman ' + state.pages.length + ' berhasil disimpan. Silakan ambil foto halaman berikutnya.');
         resetForNextPhoto();
         scrollToCard(els.cardCapture);
@@ -1675,7 +1866,7 @@
           ];
         }
         warped = warpPerspective(frame, corners);
-        if (!addPageFromCanvas(warped)) {
+        if (!addPageFromCanvas(warped, frame, corners)) {
           updateCameraBatchCount('Daftar halaman telah mencapai batas maksimum ' + MAX_PAGES + ' halaman.');
           return;
         }
@@ -1791,6 +1982,9 @@
     setTimeout(preloadOcrWorker, 4000);
     function setOcrButtons(disabled) {
       state.ocrRunning = disabled;
+      // Tombol pada Daftar Halaman ikut dikunci selama OCR berjalan agar
+      // halaman tidak dihapus atau disunting di tengah proses.
+      if (state.pages.length) renderPageList();
       els.btnOcr.disabled = disabled;
       if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = disabled;
       if (els.btnOcrMax) els.btnOcrMax.disabled = disabled;
@@ -2148,6 +2342,7 @@
        yang gagal dibaca diberi catatan singkat, batch tetap lanjut. */
     async function runOcrAllPages() {
       if (!state.pages.length) { toast('Daftar Halaman masih kosong. Silakan tambahkan halaman terlebih dahulu pada Tahap 1.'); return; }
+      if (state.editingPage != null) { toast('Anda sedang meluruskan ulang Halaman ' + (state.editingPage + 1) + '. Silakan simpan atau batalkan penyuntingan terlebih dahulu, kemudian jalankan OCR Semua Halaman.'); return; }
       if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan coba kembali beberapa saat lagi.'); return; }
       const pages = state.pages.slice();
       const total = pages.length;
@@ -2182,16 +2377,21 @@
           } finally {
             if (canvas) { canvas.width = 0; canvas.height = 0; }
           }
+          // Teks disimpan per halaman, bukan hanya gabungan, supaya PDF
+          // dapat memisahkan setiap halaman buku seperti aslinya.
+          pages[i].ocrText = text;
           sections.push('--- Halaman ' + (i + 1) + ' ---\n' + (text || '(Halaman ini tidak berhasil dibaca)'));
           els.ocrText.value = sections.join('\n\n');
           await tick();
         }
         els.ocrProgressBar.style.width = '100%';
-        const combined = sections.join('\n\n');
         const meanConf = confCount ? Math.round(confSum / confCount) : 0;
         state.ocrConfidence = confCount ? meanConf : null;
-        els.ocrText.value = combined;
-        els.ocrText.scrollTop = 0;
+        // Kolom gabungan disusun dari teks per halaman yang tersimpan,
+        // termasuk catatan jujur untuk halaman yang belum sempat dibaca
+        // apabila proses dibatalkan di tengah jalan.
+        rebuildCombinedOcrText();
+        const combined = els.ocrText.value;
         els.cardOcr.classList.add('done');
         if (state.ocrCancel) {
           els.statusOcr.textContent = 'OCR Semua Halaman dibatalkan. Sebanyak ' + sections.length + ' dari ' + total + ' halaman selesai';
@@ -2308,6 +2508,7 @@
         els.statTxtSize.textContent = 'Ukuran teks: ' + (txtBytes != null ? fmtBytes(txtBytes) : '0 KB');
         els.btnDlTxt.disabled = !txt;
         els.btnDlPdf.disabled = !txt && state.pages.length === 0;
+        updatePdfHint();
         const jc = buildJpegCanvas();
         if (!jc) {
           state.jpegBlob = null;
@@ -2344,22 +2545,80 @@
       const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
       const name = scannerLabel();
       const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
-      // Daftar Halaman terisi: satu gambar halaman per halaman PDF, pas A4.
+      // Kaki halaman dicap di akhir, setelah jumlah halaman PDF pasti,
+      // supaya penanda nama pemindai dan nomor halaman selalu benar.
+      const footers = [];
+      const stampFooters = () => {
+        const totalPdf = doc.getNumberOfPages();
+        for (let pno = 1; pno <= totalPdf; pno++) {
+          doc.setPage(pno);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(120);
+          doc.text('Dipindai oleh ' + name + ' \u00b7 LensaTeks' + (footers[pno - 1] || '') +
+            ' \u00b7 Halaman PDF ' + pno + ' dari ' + totalPdf, 36, pageH - 24);
+          doc.setTextColor(0);
+        }
+      };
+      // Suntingan pengguna pada kolom teks gabungan dihormati selama
+      // pemisah halamannya utuh.
+      syncPerPageTextFromTextarea();
+      if (state.pages.length && pagesHaveOcrText()) {
+        /* PDF teks terpisah per halaman buku: satu halaman buku yang
+           dipindai menjadi satu halaman PDF dengan judul Halaman N dan
+           hanya teks halaman itu. Paragraf tidak pernah mengalir ke
+           halaman buku berikutnya. Teks yang sangat panjang hanya boleh
+           berlanjut ke halaman PDF tambahan untuk halaman buku yang
+           sama, dengan judul lanjutan yang jelas. */
+        const margin = 56, maxW = pageW - margin * 2;
+        state.pages.forEach((pg, i) => {
+          if (i > 0) doc.addPage();
+          footers.push(' \u00b7 Halaman buku ' + (i + 1) + ' dari ' + state.pages.length);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(0);
+          doc.text('Halaman ' + (i + 1), margin, margin);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(120);
+          doc.text('Dipindai oleh: ' + name + ' \u00b7 ' + dateLabel(), margin, margin + 18);
+          doc.setTextColor(0); doc.setLineWidth(0.7);
+          doc.line(margin, margin + 28, pageW - margin, margin + 28);
+          const body = pg.ocrText == null
+            ? '(Halaman ini belum dibaca. Silakan jalankan OCR Semua Halaman.)'
+            : (pg.ocrText.trim() || '(Halaman ini tidak berhasil dibaca)');
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5);
+          const lines = doc.splitTextToSize(body, maxW);
+          let y = margin + 52;
+          lines.forEach((ln) => {
+            if (y > pageH - margin) {
+              doc.addPage();
+              footers.push(' \u00b7 Halaman buku ' + (i + 1) + ' dari ' + state.pages.length);
+              doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+              doc.text('Halaman ' + (i + 1) + ' (lanjutan)', margin, margin);
+              doc.setLineWidth(0.7); doc.line(margin, margin + 12, pageW - margin, margin + 12);
+              doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5);
+              y = margin + 36;
+            }
+            doc.text(ln, margin, y); y += 16.5;
+          });
+        });
+        stampFooters();
+        doc.save('lensateks-teks-per-halaman.pdf');
+        toast('Berkas PDF teks berisi ' + state.pages.length + ' halaman telah dibuat, satu halaman PDF untuk setiap halaman buku yang dipindai.');
+        return;
+      }
+      // Daftar Halaman terisi tetapi OCR belum dijalankan: satu gambar
+      // halaman per halaman PDF, pas A4.
       if (state.pages.length) {
         const m = 36, maxW = pageW - m * 2, maxH = pageH - m * 2 - 18;
         state.pages.forEach((pg, i) => {
           if (i > 0) doc.addPage();
+          footers.push(' \u00b7 Halaman buku ' + (i + 1) + ' dari ' + state.pages.length);
           const s = Math.min(maxW / pg.w, maxH / pg.h);
           const wPt = pg.w * s, hPt = pg.h * s;
           doc.addImage(pg.dataUrl, 'JPEG', (pageW - wPt) / 2, m, wPt, hPt);
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(120);
-          doc.text('Dipindai oleh ' + name + ' · LensaTeks · Halaman ' + (i + 1) + ' dari ' + state.pages.length, m, pageH - 24);
-          doc.setTextColor(0);
         });
+        stampFooters();
         doc.save('lensateks-halaman.pdf');
-        toast('Berkas PDF berisi ' + state.pages.length + ' halaman telah dibuat dengan penanda nama pemindai.');
+        toast('Berkas PDF gambar berisi ' + state.pages.length + ' halaman telah dibuat dengan penanda nama pemindai.');
         return;
       }
+      // Tanpa Daftar Halaman: PDF teks satu alur seperti sebelumnya.
       const margin = 56, maxW = pageW - margin * 2;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
       doc.text('LENSATEKS: HASIL PEMINDAIAN', margin, margin);
@@ -2370,16 +2629,12 @@
       doc.setFontSize(11.5);
       const lines = doc.splitTextToSize(els.ocrText.value.trim(), maxW);
       let y = margin + 66;
-      const footer = () => {
-        doc.setFontSize(9); doc.setTextColor(120);
-        doc.text('Dipindai oleh ' + name + ' · LensaTeks', margin, pageH - 30);
-        doc.setTextColor(0);
-      };
       lines.forEach((ln) => {
-        if (y > pageH - margin) { footer(); doc.addPage(); y = margin; }
+        if (y > pageH - margin) { doc.addPage(); footers.push(''); y = margin; }
         doc.text(ln, margin, y); y += 16.5;
       });
-      footer();
+      footers.unshift('');
+      stampFooters();
       doc.save('lensateks-teks.pdf');
       toast('Berkas PDF telah dibuat dengan penanda nama pemindai.');
     });

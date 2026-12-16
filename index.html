@@ -71,7 +71,7 @@
               <h3 id="hPages">Daftar Halaman</h3>
               <span class="pages-count" id="pageCount">0 halaman</span>
             </div>
-            <p class="hint">Anda dapat memindai banyak halaman secara berurutan, misalnya satu bab buku yang terdiri atas 50 halaman. Gunakan kamera perangkat untuk mengambil foto halaman demi halaman, atau pilih beberapa foto sekaligus dari galeri. Setiap halaman dipotong dan diluruskan secara otomatis, kemudian disimpan hanya di memori tab peramban ini. Foto tidak diunggah ke server dan daftar halaman akan hilang apabila tab peramban ditutup.</p>
+            <p class="hint">Anda dapat memindai banyak halaman secara berurutan, misalnya satu bab buku yang terdiri atas 50 halaman. Gunakan kamera perangkat untuk mengambil foto halaman demi halaman, atau pilih beberapa foto sekaligus dari galeri. Setiap halaman dipotong dan diluruskan secara otomatis, kemudian disimpan hanya di memori tab peramban ini. Foto tidak diunggah ke server dan daftar halaman akan hilang apabila tab peramban ditutup. Apabila hasil pelurusan satu halaman belum tepat, ketuk gambar halaman tersebut untuk meluruskannya kembali secara manual pada Tahap 2.</p>
             <div class="btn-row">
               <button class="btn primary" id="btnCameraBatch">Foto Banyak Halaman</button>
             </div>
@@ -95,6 +95,14 @@
               <p class="sub">Sesuaikan empat titik penanda pada sudut halaman, kemudian luruskan perspektifnya. Sudut halaman dideteksi secara otomatis setelah foto dimuat.</p>
             </div>
             <span class="status" id="statusProcess">Menunggu foto</span>
+          </div>
+          <div class="edit-banner" id="editPageBanner" hidden>
+            <p class="edit-banner-title" id="editPageLabel">Mengedit Halaman 1</p>
+            <p class="hint">Anda sedang meluruskan ulang halaman ini dari foto aslinya. Geser titik sudut, putar, atau atur ulang ke bingkai penuh, kemudian simpan. Menyimpan perubahan akan menghapus teks OCR halaman ini karena gambarnya berubah, sehingga halaman tersebut perlu dibaca ulang melalui OCR Semua Halaman. Teks halaman lain tidak berubah.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="btnSaveEditedPage">Simpan Halaman 1</button>
+              <button class="btn" id="btnCancelEditPage">Batalkan Penyuntingan</button>
+            </div>
           </div>
           <div class="stage" id="cropStage" hidden>
             <div class="crop-wrap" id="cropWrap">
@@ -182,7 +190,7 @@
           <div class="btn-row">
             <button class="btn" id="btnOcrAllPages" disabled>OCR Semua Halaman (0 halaman)</button>
           </div>
-          <p class="hint">Fitur OCR Semua Halaman memproses Daftar Halaman secara berurutan di peramban dan menggabungkan hasilnya menurut urutan halaman pada kolom teks di bawah. Pemrosesan banyak halaman memerlukan waktu beberapa menit, sehingga tab peramban ini perlu tetap terbuka selama proses berlangsung. Tombol Batalkan menghentikan proses di antara halaman, dan teks dari halaman yang telah selesai tetap tersimpan.</p>
+          <p class="hint">Fitur OCR Semua Halaman memproses Daftar Halaman secara berurutan di peramban dan menyimpan teks setiap halaman secara terpisah, kemudian menggabungkannya menurut urutan halaman pada kolom teks di bawah. Pemrosesan banyak halaman memerlukan waktu beberapa menit, sehingga tab peramban ini perlu tetap terbuka selama proses berlangsung. Tombol Batalkan menghentikan proses di antara halaman, dan teks dari halaman yang telah selesai tetap tersimpan.</p>
           <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
           <p class="progress-label" id="ocrProgressLabel" hidden></p>
           <div>
@@ -213,7 +221,7 @@
               <p class="sub">Nama Anda akan dicantumkan secara otomatis pada bagian awal teks, berkas PDF, dan gambar JPEG hasil unduhan.</p>
               <div class="field">
                 <label for="scannerName">Nama pemindai</label>
-                <input type="text" id="scannerName" placeholder="Contoh: Helven Marcelyno" autocomplete="name" />
+                <input type="text" id="scannerName" placeholder="Contoh: Kelompok 1" autocomplete="name" />
               </div>
               <p class="hint">Nama ini berfungsi sebagai penanda kepemilikan hasil pemindaian untuk membantu mencegah penyebaran buku berhak cipta secara massal tanpa izin.</p>
             </section>
@@ -244,6 +252,7 @@
                 <button class="btn" id="btnDlTxt" disabled>Unduh .txt</button>
                 <button class="btn" id="btnDlPdf" disabled>Unduh PDF</button>
               </div>
+              <p class="hint" id="pdfHint">PDF berisi teks hasil OCR dengan penanda nama pemindai.</p>
             </section>
 
             <section class="subcard" aria-labelledby="hShare">

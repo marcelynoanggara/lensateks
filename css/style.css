@@ -169,6 +169,7 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
   border-radius: 8px; background: var(--surface-2);
 }
 .page-num {
+  display: block;
   font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-2);
   text-align: center; margin: 6px 0 4px; font-variant-numeric: tabular-nums;
 }
@@ -176,6 +177,25 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
   width: 100%; min-height: 44px; border: 1px solid var(--line); background: var(--surface);
   color: var(--red); font-weight: 700; font-size: 12.5px; border-radius: 8px; padding: 6px 4px;
 }
+.page-del:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Gambar halaman adalah tombol: ketuk untuk meluruskan ulang halaman itu. */
+.page-thumb-btn {
+  display: block; width: 100%; min-height: 44px; border: 0; background: none;
+  padding: 0; color: inherit; text-align: center;
+}
+.page-thumb-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.page-edit-label {
+  display: block; font-size: 12px; font-weight: 700; color: var(--ink-2);
+  margin: 2px 0 6px;
+}
+/* Penanda mode penyuntingan satu halaman pada Tahap 2. */
+.edit-banner {
+  border: 1px solid var(--ink); border-radius: 12px; background: var(--surface-2);
+  padding: 12px; margin-bottom: 12px;
+}
+.edit-banner .hint { margin-top: 4px; }
+.edit-banner .btn-row { margin-top: 10px; }
+.edit-banner-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
 
 /* Capture and crop */
 .stage {
