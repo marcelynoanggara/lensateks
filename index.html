@@ -1,290 +1,942 @@
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
-    <meta name="description" content="Pindai halaman buku menjadi teks." />
-    <title>LensaTeks</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css" />
-  </head>
-  <body>
-    <div class="progress-line" role="progressbar" aria-label="Kemajuan pemindaian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressLine"><div class="progress-fill" id="progressFill"></div></div>
-    <header class="topbar">
-      <div class="topbar-in">
-        <div class="brand">
-          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M9 12.5h14M9 17h14M9 21.5h8" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:," />
+  <title>LensaTeks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Firebase SDK Modular via CDN (Import Map) -->
+  <script type="importmap">
+      {
+        "imports": {
+          "firebase/app": "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js",
+          "firebase/auth": "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js",
+          "firebase/firestore": "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js",
+          "firebase/storage": "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js"
+        }
+      }
+    </script>
+</head>
+
+<body>
+  <div class="progress-line" role="progressbar" aria-label="Kemajuan pindai" aria-valuemin="0" aria-valuemax="100"
+    aria-valuenow="0" id="progressLine" hidden>
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- TOPBAR (Hanya tampil setelah user login) -->
+  <header class="topbar" id="appTopbar" hidden>
+    <div class="topbar-in">
+      <button type="button" class="brand brand-btn" id="btnBrandHome" aria-label="Kembali ke Beranda LensaTeks">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4"
+            stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M9 12.5h14M9 17h14M9 21.5h8" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+        </svg>
+        <div>
+          <div class="brand-name">LensaTeks</div>
+          <div class="brand-sub">Sistem Multimedia · CBK2CAB3</div>
+        </div>
+      </button>
+
+      <nav class="topbar-nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-link active" id="navHome">Home</button>
+        <button type="button" class="nav-link" id="navLibrary">Perpustakaan</button>
+        <button type="button" class="nav-link" id="navArchive">Arsip</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-icon" id="btnAdvanced" title="Pengaturan Lanjutan"
+          aria-label="Buka Pengaturan Lanjutan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
           </svg>
+        </button>
+
+        <div class="user-chip" id="userChip" title="Akun Google aktif">
+          <img class="user-avatar" id="userAvatar" alt="" referrerpolicy="no-referrer" hidden />
+          <span class="user-initial" id="userInitial" aria-hidden="true">U</span>
+          <span class="user-name" id="userName">Pengguna</span>
+        </div>
+
+        <button type="button" class="btn btn-icon" id="btnLogout" title="Keluar" aria-label="Keluar dari akun Google">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================================================================
+           HALAMAN 1: LAYAR LOGIN (AUTH GATE)
+           ================================================================ -->
+    <section class="auth-gate" id="viewAuthGate" aria-labelledby="hAuthGate">
+      <div class="card auth-card">
+        <div class="auth-logo">
+          <svg width="40" height="40" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4"
+              stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M9 12.5h14M9 17h14M9 21.5h8" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+          <span class="brand-name">LensaTeks</span>
+        </div>
+
+        <h1 id="hAuthGate">Foto halaman buku &amp; jurnal jadi teks.</h1>
+        <p class="auth-desc">Pindai halaman, baca teks otomatis, dan simpan ke perpustakaan.</p>
+
+        <button type="button" class="btn primary btn-big" id="btnGoogleLogin">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45Z"
+              fill="currentColor" />
+            <path
+              d="M12 22c2.76 0 5.08-.91 6.77-2.47l-3.3-2.56c-.92.62-2.09.98-3.47.98-2.66 0-4.92-1.8-5.72-4.22H2.87v2.64A10.22 10.22 0 0 0 12 22Z"
+              fill="currentColor" opacity=".82" />
+            <path d="M6.28 13.73a6.13 6.13 0 0 1 0-3.46V7.63H2.87a10.22 10.22 0 0 0 0 8.74l3.41-2.64Z"
+              fill="currentColor" opacity=".65" />
+            <path
+              d="M12 6.05c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.07 2.99 14.76 2 12 2A10.22 10.22 0 0 0 2.87 7.63l3.41 2.64C7.08 7.85 9.34 6.05 12 6.05Z"
+              fill="currentColor" opacity=".9" />
+          </svg>
+          <span>Masuk dengan Google</span>
+        </button>
+
+        <p class="hint auth-note" id="authGateNote">Masuk dengan Google untuk mulai.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================
+           MENU 1: HOME / BERANDA
+           ================================================================ -->
+    <section id="viewHome" aria-labelledby="hHomeGreeting" hidden>
+      <div class="home-hero card">
+        <div class="home-hero-top">
           <div>
-            <div class="brand-name">LensaTeks</div>
+            <h1 id="hHomeGreeting">Halo, Pengguna</h1>
+            <p class="sub" id="homeSummary">Siap memindai hari ini.</p>
+          </div>
+          <button type="button" class="btn primary" id="btnNewScanHero">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Pindai Baru</span>
+          </button>
+        </div>
+
+        <div class="home-stats">
+          <div class="stat-card">
+            <div class="stat-card-label">Total Koleksi</div>
+            <div class="stat-card-value" id="statTotalBooks">0</div>
+            <div class="stat-card-sub" id="statBooksBreakdown">0 Buku · 0 Jurnal</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Total Halaman</div>
+            <div class="stat-card-value" id="statTotalPages">0</div>
+            <div class="stat-card-sub" id="statPagesBreakdown">Tersimpan aman</div>
           </div>
         </div>
       </div>
-    </header>
 
-    <main>
-      <div class="intro">
-        <h1>Digitalisasi Halaman Buku Menjadi Teks</h1>
-        <p>Pindai halaman buku menjadi teks.</p>
+      <!-- Banner Draft Belum Selesai (Kalem & Minimalis) -->
+      <div class="draft-banner" id="draftBanner" hidden>
+        <div class="draft-banner-left">
+          <span class="draft-dot" aria-hidden="true"></span>
+          <div class="draft-banner-text">
+            <b>Draft belum selesai</b>
+            <span id="draftBannerSub">—</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnOpenDraftDetail">Lihat Detail</button>
       </div>
 
+      <section class="library-section" aria-labelledby="hHomeRecent">
+        <div class="section-head">
+          <div>
+            <h2 id="hHomeRecent">Buku &amp; Jurnal Terbaru</h2>
+            <p class="sub" id="homeRecentLabel">Memuat koleksi…</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnHomeSeeAllLibrary">Lihat Semua</button>
+        </div>
+
+        <div class="card empty-state" id="homeRecentEmpty" hidden>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <h3>Belum ada koleksi</h3>
+          <p class="sub">Mulai pindai halaman buku atau jurnal pertamamu.</p>
+          <div class="btn-row" style="margin-top: 14px; justify-content: center;">
+            <button type="button" class="btn primary" id="btnHomeEmptyScan">+ Pindai Baru</button>
+          </div>
+        </div>
+
+        <div class="library-grid" id="homeRecentGrid"></div>
+      </section>
+    </section>
+
+    <!-- ================================================================
+           MENU 2: PERPUSTAKAAN (KOLEKSI BUKU & JURNAL)
+           ================================================================ -->
+    <section id="viewLibrary" aria-labelledby="hLibraryPage" hidden>
+      <div class="home-hero card">
+        <div class="home-hero-top">
+          <div>
+            <h1 id="hLibraryPage">Perpustakaan</h1>
+            <p class="sub">Pilih buku atau jurnal untuk mulai membaca.</p>
+          </div>
+          <button type="button" class="btn primary" id="btnLibraryNewScan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Pindai Baru</span>
+          </button>
+        </div>
+
+        <div class="home-toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="searchBooksInput" placeholder="Cari judul atau penulis…"
+              aria-label="Cari judul buku atau jurnal" />
+          </div>
+
+          <div class="seg filter-seg" role="group" aria-label="Filter kategori perpustakaan">
+            <button type="button" id="filterAll" data-filter="Semua" aria-pressed="true">Semua</button>
+            <button type="button" id="filterBuku" data-filter="Buku" aria-pressed="false">Buku</button>
+            <button type="button" id="filterJurnal" data-filter="Jurnal" aria-pressed="false">Jurnal</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="library-section" aria-labelledby="hLibraryList">
+        <div class="section-head">
+          <div>
+            <h2 id="hLibraryList">Semua Koleksi</h2>
+            <p class="sub" id="libraryCountLabel">Memuat koleksi…</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnRefreshLibrary">Muat Ulang</button>
+        </div>
+
+        <!-- Empty State -->
+        <div class="card empty-state" id="libraryEmpty" hidden>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <h3 id="libraryEmptyTitle">Perpustakaan masih kosong</h3>
+          <p class="sub" id="libraryEmptyDesc">Mulai pindai halaman pertamamu.</p>
+          <div class="btn-row" style="margin-top: 14px; justify-content: center;">
+            <button type="button" class="btn primary" id="btnEmptyStartScan">+ Pindai Baru</button>
+            <button type="button" class="btn" id="btnEmptyResetFilter" hidden>Tampilkan Semua</button>
+          </div>
+        </div>
+
+        <!-- Grid Kartu Koleksi -->
+        <div class="library-grid" id="libraryGrid"></div>
+      </section>
+    </section>
+
+    <!-- ================================================================
+           MENU 3: ARSIP (DETAIL SCAN & FOTO CADANGAN)
+           ================================================================ -->
+    <section id="viewArchive" aria-labelledby="hArchivePage" hidden>
+      <div class="home-hero card">
+        <div class="home-hero-top">
+          <div>
+            <h1 id="hArchivePage">Arsip</h1>
+            <p class="sub">Detail pindai, ukuran file, dan foto cadangan per halaman.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnArchiveRefresh">Muat Ulang</button>
+        </div>
+
+        <div class="home-toolbar">
+          <select id="archiveBookFilter" class="archive-toolbar-select"
+            aria-label="Filter arsip berdasarkan buku atau jurnal">
+            <option value="__all__">Semua Buku / Jurnal</option>
+          </select>
+          <span class="library-card-meta" id="archiveCountLabel">Memuat arsip…</span>
+        </div>
+      </div>
+
+      <div class="card empty-state" id="archiveEmpty" hidden style="margin-top: 16px;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <polyline points="21 15 16 10 5 21" />
+        </svg>
+        <h3>Belum ada arsip halaman</h3>
+        <p class="sub">Foto cadangan dan detail tiap halaman yang disimpan akan muncul di sini.</p>
+        <div class="btn-row" style="margin-top: 14px; justify-content: center;">
+          <button type="button" class="btn primary" id="btnArchiveEmptyScan">+ Pindai Baru</button>
+        </div>
+      </div>
+
+      <div class="archive-groups" id="archiveGroups"></div>
+    </section>
+
+    <!-- ================================================================
+           HALAMAN 3: WORKSPACE SCAN (STEPPER 3 LANGKAH)
+           ================================================================ -->
+    <section id="viewScan" aria-label="Workspace Pindai Halaman" hidden>
+      <!-- Badge Koleksi Aktif di atas Stepper -->
+      <div class="scan-context-bar" id="scanContextBar">
+        <div class="scan-context-info">
+          <span class="cat-badge" id="scanContextCategory">Buku</span>
+          <span class="scan-context-text" id="scanContextText">Memindai untuk: —</span>
+        </div>
+        <div class="scan-context-actions">
+          <button type="button" class="btn btn-sm" id="btnChangeScanBook">Ganti Buku</button>
+          <button type="button" class="btn btn-sm" id="btnExitScan">Ke Beranda</button>
+        </div>
+      </div>
+
+      <!-- Indikator Stepper -->
+      <nav class="stepper" aria-label="Tahap pindai">
+        <button type="button" class="step-item active" id="stepNav1" data-step="1" aria-current="step">
+          <span class="step-num">1</span>
+          <span class="step-label">Ambil</span>
+        </button>
+        <span class="step-sep" aria-hidden="true"></span>
+        <button type="button" class="step-item" id="stepNav2" data-step="2" disabled>
+          <span class="step-num">2</span>
+          <span class="step-label">Crop</span>
+        </button>
+        <span class="step-sep" aria-hidden="true"></span>
+        <button type="button" class="step-item" id="stepNav3" data-step="3" disabled>
+          <span class="step-num">3</span>
+          <span class="step-label">Hasil</span>
+        </button>
+      </nav>
+
       <div class="flow">
-        <!-- BAB 1 -->
-        <section class="card" id="cardCapture" aria-labelledby="hCapture">
+        <!-- STEP 1: AMBIL HALAMAN -->
+        <section class="card" id="cardCapture" data-step-panel="1" aria-labelledby="hCapture">
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">1</div>
             <div>
-              <h2 id="hCapture">Foto</h2>
+              <h2 id="hCapture">Ambil halaman</h2>
+              <p class="sub">Foto lewat kamera atau unggah gambar.</p>
             </div>
-            <span class="status" id="statusCapture">Kosong</span>
+            <span class="status" id="statusCapture">Belum ada foto</span>
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnCamera">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              Kamera
+            <button type="button" class="btn primary" id="btnCamera">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              Buka Kamera
             </button>
-            <button class="btn" id="btnUpload">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
-              Unggah
+            <button type="button" class="btn" id="btnUpload">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="M17 8l-5-5-5 5" />
+                <path d="M12 3v12" />
+              </svg>
+              Unggah Foto
             </button>
-            <button class="btn" id="btnSample">Foto Contoh</button>
+            <button type="button" class="btn" id="btnSample">Pakai Foto Contoh</button>
             <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
           </div>
-          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjut</button>
           <div class="stage" id="camStage" hidden>
             <video id="camVideo" autoplay playsinline muted></video>
-            <div class="btn-row">
-              <button class="btn primary" id="btnSnap">Ambil Foto</button>
-              <button class="btn" id="btnCamStop">Tutup</button>
+            <div class="btn-row" style="margin-top: 10px;">
+              <button type="button" class="btn primary" id="btnSnap">Ambil Foto</button>
+              <button type="button" class="btn" id="btnCamStop">Tutup Kamera</button>
             </div>
           </div>
-          <div class="pages-box" aria-labelledby="hPages">
-            <div class="pages-head">
-              <h3 id="hPages">Daftar Halaman</h3>
-              <span class="pages-count" id="pageCount">0 halaman</span>
-            </div>
-            <p class="hint">Maksimal 100 halaman, tersimpan di tab ini.</p>
-            <div class="btn-row">
-              <button class="btn primary" id="btnCameraBatch">Foto Banyak Halaman</button>
-            </div>
-            <div class="btn-row">
-              <button class="btn" id="btnMultiUpload">Banyak Foto</button>
-              <button class="btn" id="btnClearPages" disabled>Hapus Semua</button>
-              <input type="file" id="multiFileInput" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1" />
-            </div>
-            <p class="hint" id="multiProgress" hidden></p>
-            <p class="hint" id="pageListEmpty">Belum ada halaman.</p>
-            <div class="page-grid" id="pageList"></div>
-          </div>
+          <button type="button" class="btn primary btn-big" id="btnNext1" hidden>Lanjut</button>
         </section>
 
-        <!-- BAB 2 -->
-        <section class="card" id="cardProcess" aria-labelledby="hProcess">
+        <!-- STEP 2: CROP & KOREKSI -->
+        <section class="card" id="cardProcess" data-step-panel="2" aria-labelledby="hProcess" hidden>
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">2</div>
             <div>
-              <h2 id="hProcess">Pemotongan</h2>
+              <h2 id="hProcess">Crop dan luruskan</h2>
+              <p class="sub">Sesuaikan empat sudut halaman.</p>
             </div>
-            <span class="status" id="statusProcess">Menunggu</span>
+            <span class="status" id="statusProcess">Menunggu foto</span>
           </div>
-          <div class="edit-banner" id="editPageBanner" hidden>
-            <p class="edit-banner-title" id="editPageLabel">Mengedit Halaman 1</p>
-            <p class="hint">Teks OCR halaman ini akan dihapus.</p>
-            <div class="btn-row">
-              <button class="btn primary" id="btnSaveEditedPage">Simpan Halaman 1</button>
-              <button class="btn" id="btnCancelEditPage">Batal</button>
-            </div>
-          </div>
-          <div class="stage" id="cropStage" hidden>
+
+          <div class="stage" id="cropStage">
             <div class="crop-wrap" id="cropWrap">
-              <img id="srcImg" alt="Foto halaman yang akan dipotong dan diluruskan" draggable="false" />
+              <img id="srcImg" alt="Foto halaman yang akan dipotong" />
               <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
                 <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridH1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridH2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
-                <polygon id="cropPoly" fill="rgba(128,128,128,0.12)" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+                <polygon id="cropPoly" fill="rgba(128,128,128,0.12)" stroke="var(--ink)" stroke-width="2"
+                  vector-effect="non-scaling-stroke"></polygon>
               </svg>
-              <div class="frame-marks" aria-hidden="true"><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span><span class="scan-line"></span></div>
+              <div class="frame-marks" aria-hidden="true"><span class="br tl"></span><span class="br tr"></span><span
+                  class="br bl"></span><span class="br br"></span><span class="scan-line"></span></div>
               <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Sudut 1, kiri atas"><b>1</b></div>
               <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Sudut 2, kanan atas"><b>2</b></div>
               <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Sudut 3, kanan bawah"><b>3</b></div>
               <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Sudut 4, kiri bawah"><b>4</b></div>
-              <div class="edge-handle" data-edge="0" role="slider" tabindex="0" aria-label="Sisi atas, geser untuk mengubah sisi atas"></div>
-              <div class="edge-handle" data-edge="1" role="slider" tabindex="0" aria-label="Sisi kanan, geser untuk mengubah sisi kanan"></div>
-              <div class="edge-handle" data-edge="2" role="slider" tabindex="0" aria-label="Sisi bawah, geser untuk mengubah sisi bawah"></div>
-              <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
-              <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
+              <div class="edge-handle" data-edge="0" role="slider" tabindex="0"
+                aria-label="Sisi atas, geser untuk mengubah sisi atas"></div>
+              <div class="edge-handle" data-edge="1" role="slider" tabindex="0"
+                aria-label="Sisi kanan, geser untuk mengubah sisi kanan"></div>
+              <div class="edge-handle" data-edge="2" role="slider" tabindex="0"
+                aria-label="Sisi bawah, geser untuk mengubah sisi bawah"></div>
+              <div class="edge-handle" data-edge="3" role="slider" tabindex="0"
+                aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
+              <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span
+                  id="loupeLabel"></span></div>
             </div>
-            <p class="crop-size" id="cropSize">-</p>
-            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas></div>
-            <p class="hint" id="cropStatus">Menunggu.</p>
-            <div class="btn-row">
-              <button class="btn" id="btnAutoCrop">Deteksi Sudut</button>
-              <button class="btn" id="btnResetCorners">Bingkai Penuh</button>
-            </div>
-            <div class="btn-row">
-              <button class="btn" id="btnRotateLeft">Kiri 90°</button>
-              <button class="btn" id="btnRotateRight">Kanan 90°</button>
-              <button class="btn" id="btnRotateFineLeft">-5°</button>
-              <button class="btn" id="btnRotateFineRight">+5°</button>
-            </div>
-            <p class="hint" id="cvStatus">Memuat OpenCV…</p>
-          </div>
-          <div class="btn-row">
-            <button class="btn primary" id="btnWarp" disabled>Luruskan</button>
-            <div class="seg" role="group" aria-label="Mode tampilan hasil pelurusan">
-              <button id="modeColor" aria-pressed="true">Warna</button>
-              <button id="modeBw" aria-pressed="false">Hitam Putih</button>
+            <p class="crop-size" id="cropSize">Ukuran crop: belum ada foto</p>
+            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau crop saat
+                ini. Geser titik atau sisi, pratinjau ikut berubah.</span></div>
+            <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b>
+                Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
+            <p class="hint" id="cropStatus">Menunggu foto.</p>
+            <div class="btn-row" style="margin-top: 10px;">
+              <button type="button" class="btn" id="btnAutoCrop">Deteksi Sudut (OpenCV)</button>
+              <button type="button" class="btn" id="btnResetCorners">Reset Sudut</button>
+              <button type="button" class="btn" id="btnRotateLeft">Putar 90° Kiri</button>
+              <button type="button" class="btn" id="btnRotateRight">Putar 90° Kanan</button>
             </div>
           </div>
-          <div class="bc-row">
-            <div class="field">
-              <div class="range-head"><label for="brightRange">Kecerahan</label><output id="brightOut">0</output></div>
-              <input type="range" id="brightRange" min="-50" max="50" step="5" value="0" />
+
+          <!-- Accordion Penyesuaian Gambar (Opsional) -->
+          <details class="accordion" id="accImageAdjust">
+            <summary>Penyesuaian Gambar (Opsional)</summary>
+            <div class="accordion-body">
+              <div class="btn-row">
+                <button type="button" class="btn" id="btnRotateFineLeft">Putar -5°</button>
+                <button type="button" class="btn" id="btnRotateFineRight">Putar +5°</button>
+                <button type="button" class="btn" id="btnWarp" disabled>Pratinjau Pelurusan</button>
+              </div>
+              <div class="bc-row">
+                <div class="field">
+                  <div class="range-head"><label for="brightRange">Kecerahan</label><output id="brightOut">0</output>
+                  </div>
+                  <input type="range" id="brightRange" min="-50" max="50" step="5" value="0" />
+                </div>
+                <div class="field">
+                  <div class="range-head"><label for="contrastRange">Kontras</label><output id="contrastOut">0</output>
+                  </div>
+                  <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top: 10px;">
+                <div class="seg" role="group" aria-label="Mode tampilan hasil">
+                  <button type="button" id="modeColor" aria-pressed="true">Warna</button>
+                  <button type="button" id="modeBw" aria-pressed="false">Hitam Putih (OCR)</button>
+                </div>
+              </div>
+              <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap
+                atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
+              <div class="stage solid" id="warpStage" hidden>
+                <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span
+                    class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
+              </div>
             </div>
-            <div class="field">
-              <div class="range-head"><label for="contrastRange">Kontras</label><output id="contrastOut">0</output></div>
-              <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
-            </div>
+          </details>
+
+          <button type="button" class="btn primary btn-big" id="btnNext2" disabled>Lanjut</button>
+          <div class="step-footer">
+            <button type="button" class="btn" id="btnBackToStep1">Ganti Foto</button>
           </div>
-          <div class="stage solid" id="warpStage" hidden>
-            <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
-          </div>
-          <button class="btn btn-big" id="btnSavePage" disabled>Simpan Halaman</button>
-          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut</button>
         </section>
 
-        <!-- BAB 3 -->
-        <section class="card" id="cardOcr" aria-labelledby="hOcr">
+        <!-- STEP 3: WORKSPACE HASIL & SIMPAN -->
+        <section class="card" id="cardWorkspace" data-step-panel="3" aria-labelledby="hWorkspace" hidden>
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">3</div>
             <div>
-              <h2 id="hOcr">OCR</h2>
+              <h2 id="hWorkspace">Hasil &amp; simpan</h2>
+              <p class="sub">Sunting teks lalu simpan ke koleksi.</p>
             </div>
-            <span class="status" id="statusOcr">Menunggu</span>
+            <span class="status" id="statusOcr">Menyiapkan OCR</span>
           </div>
-          <div class="btn-row">
-            <button class="btn primary" id="btnOcr" disabled>OCR</button>
-            <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
-            <button class="btn" id="btnCopyText" disabled>Salin</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn" id="btnOcrAllPages" disabled>OCR Semua Halaman (0 halaman)</button>
-          </div>
-          <p class="hint">Banyak halaman memerlukan beberapa menit.</p>
-          <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
-          <p class="progress-label" id="ocrProgressLabel" hidden></p>
-          <div>
-            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR." aria-label="Hasil OCR"></textarea>
-          </div>
-          <div class="stat-row">
-            <span id="statChars">0 karakter</span>
-            <span id="statWords">0 kata</span>
-            <span id="statTxtSize">0 KB</span>
-          </div>
-          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjut</button>
-        </section>
 
-        <!-- BAB 4 -->
-        <section class="card" id="cardResult" aria-labelledby="hResult">
-          <div class="card-head">
-            <div class="chapter-num" aria-hidden="true">4</div>
-            <div>
-              <h2 id="hResult">Hasil</h2>
+          <!-- Tab switcher untuk layar kecil (HP) -->
+          <div class="workspace-tabs">
+            <div class="seg" role="tablist" aria-label="Tampilan workspace hasil">
+              <button type="button" role="tab" id="tabOcr" aria-selected="true" aria-pressed="true"
+                aria-controls="colOcr">Teks OCR</button>
+              <button type="button" role="tab" id="tabSave" aria-selected="false" aria-pressed="false"
+                aria-controls="colSave">Foto &amp; Simpan</button>
             </div>
           </div>
-          <div class="result-grid">
-            <section class="subcard" aria-labelledby="hWatermark">
-              <h3 id="hWatermark">Nama Pemindai</h3>
-              <div class="field">
-                <input type="text" id="scannerName" placeholder="Contoh: Kelompok 1" autocomplete="name" aria-label="Nama pemindai" />
-              </div>
-            </section>
 
-            <section class="subcard" aria-labelledby="hCompress">
-              <h3 id="hCompress">Berkas</h3>
-              <div class="field">
-                <div class="range-head"><label for="qualityRange">Kualitas</label><output id="qualityOut">60%</output></div>
-                <input type="range" id="qualityRange" min="20" max="95" step="5" value="60" />
+          <div class="workspace-grid">
+            <!-- KOLOM KIRI: TEKS OCR & EKSPOR -->
+            <div class="workspace-col active" id="colOcr" role="tabpanel" aria-labelledby="tabOcr">
+              <div class="progress" id="ocrProgressWrap" hidden>
+                <div id="ocrProgressBar"></div>
               </div>
-              <div class="field">
-                <label for="widthSelect">Lebar</label>
-                <select id="widthSelect">
-                  <option value="0">Asli</option>
-                  <option value="1280">1280 px</option>
-                  <option value="800" selected>800 px</option>
-                </select>
+              <div class="ocr-progress-row" id="ocrProgressRow" hidden>
+                <p class="progress-label" id="ocrProgressLabel"></p>
+                <button type="button" class="btn cancel btn-sm" id="btnOcrCancel" hidden>Batal</button>
               </div>
-              <table class="size-table" aria-label="Perbandingan ukuran berkas">
-                <tr><td>Asli</td><td id="sizeOrig">-</td></tr>
-                <tr><td>JPEG</td><td id="sizeJpeg">-</td></tr>
-                <tr><td>Teks</td><td id="sizeTxt">-</td></tr>
-                <tr><td><b>Total</b></td><td id="sizeTotal">-</td></tr>
-              </table>
-              <div class="btn-row">
-                <button class="btn" id="btnDlJpeg" disabled>Unduh JPEG</button>
-                <button class="btn" id="btnDlTxt" disabled>Unduh .txt</button>
-                <button class="btn" id="btnDlPdf" disabled>Unduh PDF</button>
-              </div>
-              <p class="hint" id="pdfHint">PDF teks hasil OCR.</p>
-            </section>
 
-            <section class="subcard" aria-label="Bagikan">
-              <div class="btn-row">
-                <button class="btn primary btn-big" id="btnShare" disabled>Bagikan</button>
-                <a class="btn" id="btnMailto" href="#" aria-disabled="true">Email</a>
+              <div>
+                <label class="field-label" for="ocrText" style="margin-top: 0;">Hasil teks OCR (dapat disunting)</label>
+                <textarea class="ocr" id="ocrText"
+                  placeholder="Hasil OCR tampil di sini dan bisa kamu sunting…"></textarea>
               </div>
-            </section>
 
-            <section class="subcard" aria-labelledby="hHistory">
-              <h3 id="hHistory">Riwayat</h3>
-              <p class="hint" id="historyEmpty">Belum ada riwayat.</p>
-              <div class="hist-list" id="historyList"></div>
-              <div class="btn-row">
-                <button class="btn" id="btnHistoryClear" disabled>Hapus</button>
+              <div class="stat-row">
+                <span id="statChars">0 karakter</span>
+                <span id="statWords">0 kata</span>
+                <span id="statTxtSize">teks: 0 KB</span>
               </div>
-            </section>
+
+              <div class="btn-row ocr-export-actions" style="margin-top: 12px;">
+                <button type="button" class="btn primary" id="btnCopyText" disabled>Salin Teks</button>
+                <button type="button" class="btn" id="btnDlTxt" disabled>Unduh .txt</button>
+                <button type="button" class="btn" id="btnDlPdf" disabled>Unduh PDF</button>
+              </div>
+            </div>
+
+            <!-- KOLOM KANAN: PRATINJAU FOTO CADANGAN & SIMPAN HALAMAN -->
+            <div class="workspace-col" id="colSave" role="tabpanel" aria-labelledby="tabSave">
+              <section class="subcard" aria-labelledby="hBackupPreview">
+                <div class="subcard-head">
+                  <div>
+                    <h3 id="hBackupPreview">Foto cadangan</h3>
+                    <p class="sub">Dikompres otomatis.</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btnCompressSettings">Kompresi</button>
+                </div>
+
+                <div class="stage solid preview-stage" id="compressedStage">
+                  <div class="frame">
+                    <img id="compressedPreview" alt="Pratinjau foto cadangan hasil kompresi" />
+                    <span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span
+                      class="br br"></span>
+                  </div>
+                </div>
+                <p class="compress-note" id="compressionInfo">Mengoptimalkan foto…</p>
+              </section>
+
+              <section class="subcard" aria-labelledby="hSaveShelf" style="margin-top: 12px;">
+                <h3 id="hSaveShelf">Simpan ke Perpustakaan</h3>
+                <div class="save-target-box" id="saveTargetBox">
+                  <span class="cat-badge" id="saveTargetCategory">Buku</span>
+                  <div class="save-target-info">
+                    <b id="saveTargetTitle">—</b>
+                    <span id="saveTargetAuthor"></span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top: 12px;">
+                  <label for="pageNumberInput">Nomor Halaman / Catatan</label>
+                  <input type="text" id="pageNumberInput" placeholder="cth. Halaman 1 — Bab 4" autocomplete="off" />
+                </div>
+
+                <button type="button" class="btn primary btn-big" id="btnSaveToCloud">Simpan</button>
+                <p class="hint" id="saveCloudHint" hidden></p>
+
+                <!-- Aksi cepat setelah berhasil menyimpan -->
+                <div class="post-save-box" id="postSaveActions" hidden>
+                  <b id="postSaveTitle">Halaman tersimpan.</b>
+                  <span id="postSaveSub">Lanjut pindai atau buka di Perpustakaan.</span>
+                  <div class="btn-row" style="margin-top: 10px;">
+                    <button type="button" class="btn primary" id="btnPostSaveNext">Pindai Berikutnya</button>
+                    <button type="button" class="btn" id="btnPostSaveViewBook">Lihat Buku</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="step-footer">
+            <button type="button" class="btn" id="btnBackToStep2">Ubah Crop</button>
           </div>
         </section>
       </div>
-    </main>
+    </section>
 
-    <footer class="site-footer">
-      <p><b>LensaTeks</b> · Kelompok 1</p>
-      <p>Helven Marcelyno Aldy Dwy Anggara, Fitriani Latifah, Muhammad Ariq Wira Buana, Azril Maulana, Ahmad Surur Fajry.</p>
-    </footer>
+    <!-- ================================================================
+           HALAMAN 4: MODE BACA BUKU DIGITAL (E-READER)
+           ================================================================ -->
+    <section id="viewBookDetail" aria-labelledby="bookDetailTitle" hidden>
+      <div class="detail-topbar">
+        <button type="button" class="btn btn-sm" id="btnDetailBackHome">← Perpustakaan</button>
+        <button type="button" class="btn btn-sm" id="btnDetailRefresh">Muat Ulang</button>
+      </div>
 
-
-    <div class="camera-batch" id="cameraBatchView" role="dialog" aria-modal="true" aria-labelledby="hCameraBatch" hidden>
-      <div class="camera-batch-head">
-        <div>
-          <h2 id="hCameraBatch">Foto Banyak Halaman</h2>
+      <div class="card book-header-card">
+        <div class="book-header-main">
+          <div class="book-header-identity">
+            <div class="book-detail-cover" id="bookDetailCoverWrap"></div>
+            <div class="book-header-meta">
+              <span class="cat-badge" id="bookDetailCategory">Buku</span>
+              <h1 id="bookDetailTitle">—</h1>
+              <p class="sub" id="bookDetailAuthor" hidden></p>
+              <p class="book-detail-stats" id="bookDetailStats">0 halaman</p>
+            </div>
+          </div>
+          <div class="book-header-actions">
+            <button type="button" class="btn primary" id="btnDetailAddPage">+ Tambah Halaman</button>
+            <button type="button" class="btn" id="btnDetailExportAllTxt" disabled>Ekspor .txt</button>
+            <button type="button" class="btn" id="btnDetailExportAllPdf" disabled>Ekspor PDF</button>
+          </div>
         </div>
-        <span class="camera-batch-count" id="cameraBatchCount">0 halaman</span>
       </div>
-      <div class="camera-batch-frame">
-        <video id="cameraBatchVideo" autoplay playsinline muted></video>
+
+      <div class="card empty-state" id="bookDetailEmpty" hidden style="margin-top: 14px;">
+        <h3>Belum ada halaman</h3>
+        <p class="sub">Tambah halaman pertama untuk mulai membaca.</p>
+        <div class="btn-row" style="margin-top: 12px; justify-content: center;">
+          <button type="button" class="btn primary" id="btnDetailEmptyAdd">+ Tambah Halaman</button>
+        </div>
       </div>
-      <p class="camera-batch-status" id="cameraBatchStatus" role="status">Menyiapkan…</p>
-      <p class="camera-batch-error" id="cameraBatchError" role="alert" hidden></p>
-      <div class="camera-batch-actions">
-        <button class="btn primary" id="btnCapturePage" disabled>Ambil Foto</button>
-        <button class="btn" id="btnCameraDone">Selesai</button>
+
+      <!-- Navigasi E-Reader -->
+      <div class="reader-nav" id="readerNavBar" hidden>
+        <button type="button" class="btn btn-sm" id="btnReaderPrev">← Sebelumnya</button>
+        <select id="readerPageSelect" class="reader-page-select" aria-label="Pilih halaman"></select>
+        <button type="button" class="btn btn-sm" id="btnReaderNext">Berikutnya →</button>
+        <button type="button" class="btn btn-sm" id="btnReaderModeToggle" aria-pressed="false">Semua Halaman</button>
+      </div>
+
+      <div class="reader-surface" id="bookDetailPages"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><b>LensaTeks</b>, Kelompok 1, Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.</p>
+    <p>Helven Marcelyno Aldy Dwy Anggara, Fitriani Latifah, Muhammad Ariq Wira Buana, Azril Maulana, Ahmad Surur Fajry.
+    </p>
+  </footer>
+
+  <!-- MODAL: INFO BUKU / JURNAL SEBELUM MULAI PINDAI -->
+  <dialog class="modal" id="modalBookSetup" aria-labelledby="hModalBookSetup">
+    <div class="modal-head">
+      <div>
+        <h2 id="hModalBookSetup">Info Buku atau Jurnal</h2>
+        <p class="sub">Pilih atau buat koleksi tujuan.</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <form class="modal-body" id="formBookSetup">
+      <div class="seg setup-mode-seg" role="group" aria-label="Pilih cara menyimpan koleksi">
+        <button type="button" id="setupModeNew" aria-pressed="true">Buat Baru</button>
+        <button type="button" id="setupModeExisting" aria-pressed="false">Koleksi yang Ada</button>
+      </div>
+
+      <!-- Form Buat Baru -->
+      <div id="setupNewFields" style="margin-top: 14px;">
+        <div class="field">
+          <label for="setupTitle">Judul Buku / Jurnal *</label>
+          <input type="text" id="setupTitle" placeholder="cth. Pengolahan Citra Digital" autocomplete="off" />
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="setupCategory">Jenis</label>
+          <select id="setupCategory">
+            <option value="Buku" selected>Buku</option>
+            <option value="Jurnal">Jurnal</option>
+          </select>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="setupAuthor">Penulis / Sumber (Opsional)</label>
+          <input type="text" id="setupAuthor" placeholder="cth. Rinaldi Munir / IEEE Access" autocomplete="off" />
+        </div>
+
+        <!-- Cover Buku / Jurnal (Opsional) -->
+        <div class="field" style="margin-top: 12px;">
+          <label>Cover Buku / Jurnal (Opsional)</label>
+          <div class="cover-picker-row">
+            <div class="cover-preview-box" id="setupCoverBox">
+              <img id="setupCoverPreview" alt="Pratinjau cover buku" hidden />
+              <svg id="setupCoverPlaceholder" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
+            </div>
+            <div class="cover-picker-actions">
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btnSetupCoverCam">Kamera</button>
+                <button type="button" class="btn btn-sm" id="btnSetupCoverUpload">Unggah</button>
+                <button type="button" class="btn btn-sm cancel" id="btnSetupCoverClear" hidden>Hapus</button>
+              </div>
+              <p class="hint" id="setupCoverNote" style="margin-top: 6px;">Otomatis dikompres ringan (&lt; 150 KB).</p>
+            </div>
+            <input type="file" id="setupCoverInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
+            <input type="file" id="setupCoverCamInput" accept="image/*" capture="environment" hidden aria-hidden="true"
+              tabindex="-1" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Pilih Koleksi yang Ada -->
+      <div id="setupExistingFields" style="margin-top: 14px;" hidden>
+        <div class="field">
+          <label for="setupExistingSelect">Pilih Koleksi</label>
+          <select id="setupExistingSelect"></select>
+        </div>
+        <p class="hint" id="setupExistingHint">Halaman baru ditambahkan ke koleksi terpilih.</p>
+      </div>
+
+      <button type="submit" class="btn primary btn-big" id="btnStartScanFlow">Mulai Pindai</button>
+    </form>
+  </dialog>
+
+  <!-- MODAL: LIGHTBOX PRATINJAU FOTO CADANGAN + TEKS OCR -->
+  <dialog class="modal modal-wide" id="modalBackupImage" aria-labelledby="hModalBackupImg">
+    <div class="modal-head">
+      <div>
+        <h2 id="hModalBackupImg">Foto Cadangan Terkompresi</h2>
+        <p class="sub" id="backupImgMeta">—</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="lightbox-grid">
+        <div class="lightbox-media">
+          <div class="stage solid preview-stage backup-modal-stage" style="margin-top: 0;">
+            <div class="frame">
+              <img id="backupModalImg" alt="Foto cadangan halaman terkompresi" />
+              <span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span
+                class="br br"></span>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top: 10px;">
+            <a class="btn" id="btnBackupOpenTab" href="#" target="_blank" rel="noopener noreferrer">Buka Gambar
+              Penuh</a>
+          </div>
+        </div>
+
+        <div class="lightbox-ocr">
+          <p class="hint" id="backupImgDetailMeta" style="margin-top: 0;"></p>
+          <label class="field-label" for="backupModalOcrText">Cuplikan &amp; Teks OCR Halaman</label>
+          <textarea class="ocr" id="backupModalOcrText" readonly></textarea>
+          <div class="btn-row" style="margin-top: 10px;">
+            <button type="button" class="btn primary" id="btnBackupCopyText">Salin Teks</button>
+            <button type="button" class="btn" id="btnBackupOpenBook">Buka Detail Buku</button>
+            <button type="button" class="btn" data-close-modal>Tutup</button>
+          </div>
+        </div>
       </div>
     </div>
+  </dialog>
 
-    <div class="toast" id="toast" role="status"></div>
+  <!-- MODAL: PENGATURAN LANJUTAN -->
+  <dialog class="modal" id="modalAdvanced" aria-labelledby="hModalAdv">
+    <div class="modal-head">
+      <div>
+        <h2 id="hModalAdv">Pengaturan Lanjutan</h2>
+        <p class="sub">Watermark, jaringan, dan status sistem.</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <section class="subcard">
+        <h3>Nama pemindai (Watermark)</h3>
+        <p class="sub">Disisipkan ke hasil ekspor teks, PDF, dan foto.</p>
+        <div class="field" style="margin-top: 10px;">
+          <label for="scannerName">Nama pemindai</label>
+          <input type="text" id="scannerName" placeholder="cth. Helven Marcelyno" autocomplete="name" />
+        </div>
+      </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-    <script async src="https://docs.opencv.org/4.8.0/opencv.js" id="opencvScript"></script>
-    <script src="js/app.js"></script>
-  </body>
+      <section class="subcard" style="margin-top: 12px;">
+        <div class="subcard-head net-head">
+          <div>
+            <h3>Status jaringan</h3>
+            <p class="sub">Menentukan mode pengiriman saat bagikan hasil.</p>
+          </div>
+          <span class="net-chip" id="netChip"><span id="netChipText">Mengecek jaringan</span></span>
+        </div>
+        <dl class="kv">
+          <div>
+            <dt>Status koneksi</dt>
+            <dd id="kvOnline">—</dd>
+          </div>
+          <div>
+            <dt>Tipe efektif</dt>
+            <dd id="kvType">—</dd>
+          </div>
+          <div>
+            <dt>Perkiraan downlink</dt>
+            <dd id="kvDown">—</dd>
+          </div>
+          <div>
+            <dt>Latensi (ping)</dt>
+            <dd id="kvPing">belum dites</dd>
+          </div>
+        </dl>
+        <div class="decision good" id="decisionBox">
+          <b id="decisionTitle">Menunggu pemeriksaan…</b>
+          <span id="decisionText">Tekan Tes Jaringan untuk mengukur latensi.</span>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="btn" id="btnPing">Tes Jaringan</button>
+        </div>
+      </section>
+
+      <section class="subcard" style="margin-top: 12px;">
+        <h3>Status sistem</h3>
+        <p class="hint" id="cvStatus" style="margin-top: 6px;">OpenCV.js: memuat…</p>
+        <p class="hint" id="fbStatus">Firebase: memeriksa konfigurasi…</p>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- MODAL: PENGATURAN KOMPRESI -->
+  <dialog class="modal" id="modalCompress" aria-labelledby="hModalCompress">
+    <div class="modal-head">
+      <div>
+        <h2 id="hModalCompress">Pengaturan Kompresi</h2>
+        <p class="sub">Foto cadangan dioptimalkan otomatis agar ringan saat disimpan.</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <div class="range-head"><label for="qualityRange">Target kualitas JPEG awal</label><output
+            id="qualityOut">85%</output></div>
+        <input type="range" id="qualityRange" min="20" max="95" step="5" value="85" />
+      </div>
+      <div class="field" style="margin-top: 10px;">
+        <label for="widthSelect">Lebar maks. JPEG</label>
+        <select id="widthSelect">
+          <option value="auto" selected>Otomatis (optimal)</option>
+          <option value="0">Ukuran hasil luruskan (asli)</option>
+          <option value="1600">1600 px</option>
+          <option value="1280">1280 px</option>
+          <option value="800">800 px</option>
+        </select>
+      </div>
+
+      <table class="size-table" aria-label="Perbandingan ukuran berkas" style="margin-top: 12px;">
+        <tr>
+          <td>Foto asli</td>
+          <td id="sizeOrig">—</td>
+        </tr>
+        <tr>
+          <td>JPEG cadangan</td>
+          <td id="sizeJpeg">—</td>
+        </tr>
+        <tr>
+          <td>Teks (.txt, termasuk watermark)</td>
+          <td id="sizeTxt">—</td>
+        </tr>
+        <tr>
+          <td><b>Paket total (JPEG + teks)</b></td>
+          <td id="sizeTotal">—</td>
+        </tr>
+      </table>
+
+      <div class="btn-row" style="margin-top: 14px;">
+        <button type="button" class="btn" id="btnCompressAutoReset">Reset ke Otomatis</button>
+        <button type="button" class="btn" id="btnDlJpeg" disabled>Unduh JPEG</button>
+        <button type="button" class="btn primary" data-close-modal>Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: DETAIL DRAFT PEMINDAIAN -->
+  <dialog class="modal" id="modalDraftDetail" aria-labelledby="hModalDraft">
+    <div class="modal-head">
+      <div>
+        <h2 id="hModalDraft">Draft Pemindaian</h2>
+        <p class="sub" id="draftDetailMeta">—</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="draft-modal-head-info">
+        <span class="cat-badge" id="draftDetailCategory">Buku</span>
+        <div class="draft-modal-titles">
+          <b id="draftDetailTitle">—</b>
+          <span id="draftDetailPage">Halaman 1</span>
+        </div>
+      </div>
+
+      <div class="draft-modal-thumb-wrap" id="draftDetailThumbWrap" hidden>
+        <img id="draftDetailThumb" alt="Pratinjau foto draft" />
+      </div>
+
+      <div class="draft-modal-snippet-wrap" id="draftDetailSnippetWrap" hidden>
+        <span class="field-label" style="margin-top: 0;">Cuplikan Teks OCR</span>
+        <p class="draft-modal-snippet" id="draftDetailSnippet"></p>
+      </div>
+
+      <div class="draft-modal-actions">
+        <button type="button" class="btn primary" id="btnDraftResume">Lanjutkan</button>
+        <button type="button" class="btn" id="btnDraftDelete">Hapus</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js" id="opencvScript"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+
 </html>
