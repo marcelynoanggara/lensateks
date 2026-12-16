@@ -66,6 +66,21 @@
               <button class="btn" id="btnCamStop">Tutup Kamera</button>
             </div>
           </div>
+          <div class="pages-box" aria-labelledby="hPages">
+            <div class="pages-head">
+              <h3 id="hPages">Daftar Halaman</h3>
+              <span class="pages-count" id="pageCount">0 halaman</span>
+            </div>
+            <p class="hint">Pindai banyak halaman sekaligus, misalnya satu bab buku 50 halaman. Pilih banyak foto dari galeri, atau simpan halaman satu per satu dari kamera lewat tombol di Bab 2. Tiap foto dipotong dan diluruskan otomatis. Halaman tersimpan hanya di memori tab ini, tidak diunggah ke mana pun, dan hilang kalau tab ditutup.</p>
+            <div class="btn-row">
+              <button class="btn" id="btnMultiUpload">Pilih Banyak Foto</button>
+              <button class="btn" id="btnClearPages" disabled>Hapus Semua Halaman</button>
+              <input type="file" id="multiFileInput" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1" />
+            </div>
+            <p class="hint" id="multiProgress" hidden></p>
+            <p class="hint" id="pageListEmpty">Belum ada halaman di daftar. Foto satu halaman di atas tetap bisa dipakai seperti biasa, daftar ini hanya untuk pindai banyak halaman.</p>
+            <div class="page-grid" id="pageList"></div>
+          </div>
         </section>
 
         <!-- BAB 2 -->
@@ -138,6 +153,8 @@
             <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
           </div>
           <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
+          <button class="btn btn-big" id="btnSavePage" disabled>+ Simpan Halaman, Tambah Lagi</button>
+          <p class="hint">Tombol di atas menyimpan halaman yang sudah lurus ini ke Daftar Halaman di Bab 1, lalu kembali siap untuk foto berikutnya. Ulangi untuk tiap halaman buku, OCR-nya sekali jalan di Bab 3.</p>
           <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut ke Baca Teks</button>
         </section>
 
@@ -159,6 +176,10 @@
             <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
             <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
           </div>
+          <div class="btn-row">
+            <button class="btn" id="btnOcrAllPages" disabled>OCR Semua Halaman (0 halaman)</button>
+          </div>
+          <p class="hint">OCR Semua Halaman membaca Daftar Halaman satu per satu di browser, hasilnya digabung urut per halaman di kolom teks di bawah. Banyak halaman berarti menunggu beberapa menit, jadi biarkan tab ini tetap terbuka selama proses berjalan. Tombol Batal menghentikan di antara halaman, dan teks halaman yang sudah selesai tetap tersimpan.</p>
           <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
           <p class="progress-label" id="ocrProgressLabel" hidden></p>
           <div>

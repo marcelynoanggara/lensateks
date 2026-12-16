@@ -12,6 +12,7 @@
    Satu kolom mobile-first, lebar maks 720px di HP: jempol menjangkau semua tombol tanpa geser ke samping.
    Tiap bab satu halaman dengan satu tombol utama besar di bawahnya: pengguna selalu tahu apa yang dikerjakan berikutnya.
    Garis progres tipis di atas layar: kemajuan terlihat tanpa tombol langkah yang memakan tempat.
+   Grid Daftar Halaman 4 kolom di HP: 50 halaman terlihat ringkas tanpa geser samping, nomor halaman monospace seperti hasil ukur.
    Tanpa gradien, kaca, glow, emoji, badge, dan bento grid: tidak ada yang mengalihkan perhatian dari foto dan teks.
    Target ketuk minimal 44px: tombol mudah ditekan satu jempol di HP.
    Gerakan hanya hover dan aktif, tanpa animasi berulang: tidak mengganggu saat membaca, dan hormat pada prefers-reduced-motion.
@@ -150,8 +151,40 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 .btn.cancel { border-color: var(--red); color: var(--red); }
 .btn-big { width: 100%; min-height: 52px; font-size: 15px; margin-top: 14px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-row + .btn-row { margin-top: 8px; }
 .btn-row .btn { flex: 1 1 auto; }
 .btn svg { flex: none; }
+
+/* Daftar Halaman: grid thumbnail banyak halaman, 4 kolom di HP. */
+.pages-box { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.pages-head { display: flex; align-items: baseline; gap: 10px; }
+.pages-head h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.pages-count {
+  margin-left: auto; font-family: var(--mono); font-size: 12.5px; font-weight: 600;
+  color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pages-box .btn-row { margin-top: 10px; }
+.page-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px; margin-top: 12px;
+}
+.page-grid:empty { margin-top: 0; }
+.page-item {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  padding: 6px; min-width: 0;
+}
+.page-item img {
+  display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover;
+  border-radius: 8px; background: var(--surface-2);
+}
+.page-num {
+  font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-2);
+  text-align: center; margin: 6px 0 4px; font-variant-numeric: tabular-nums;
+}
+.page-del {
+  width: 100%; min-height: 44px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--red); font-weight: 700; font-size: 12.5px; border-radius: 8px; padding: 6px 4px;
+}
 
 /* Capture and crop */
 .stage {
@@ -323,6 +356,7 @@ input[type="range"]::-moz-range-thumb {
   main { padding: 18px 16px 24px; }
   .result-grid { grid-template-columns: repeat(2, minmax(300px, 1fr)); gap: 16px; align-items: start; }
   .bc-row { grid-template-columns: 1fr 1fr; }
+  .page-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @media (min-width: 640px) {
   .bc-row { grid-template-columns: 1fr 1fr; }
