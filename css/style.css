@@ -89,7 +89,6 @@ img, video, canvas { max-width: 100%; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand svg { flex: none; }
 .brand-name { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
-.brand-sub { font-size: 12px; color: var(--muted); }
 
 main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 .intro { margin: 4px 0 16px; }
@@ -117,7 +116,6 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 }
 .card.done .chapter-num { color: var(--redline); }
 .card h2 { font-family: var(--sans); font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-.card .sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
 .card-head .status { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; padding-top: 5px; }
 .card.done .status { color: var(--ink); }
 .subcard {
@@ -125,7 +123,6 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
   padding: 16px; background: var(--surface-2);
 }
 .subcard h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
-.subcard .sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
 .result-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 
 /* Buttons: aksi utama kotak hitam solid, sisanya putih datar. */
@@ -267,7 +264,6 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
 .progress { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 12px; }
 .progress > div { height: 100%; width: 0%; background: var(--redline); border-radius: 999px; transition: width 0.25s ease; }
 .progress-label { font-size: 12.5px; color: var(--muted); margin-top: 6px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.field-label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 6px; }
 textarea.ocr {
   width: 100%; min-height: 220px; resize: vertical;
   background: var(--bg); border: 1px solid var(--line); border-radius: 12px;

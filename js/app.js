@@ -160,15 +160,15 @@
       els.cardCapture.classList.add('done');
       els.statusCapture.textContent = label + ' · ' + fmtBytes(bytes);
       els.cardProcess.classList.remove('done');
-      els.statusProcess.textContent = 'Siap untuk diluruskan';
+      els.statusProcess.textContent = 'Siap';
       els.cardOcr.classList.remove('done');
-      els.statusOcr.textContent = 'Menunggu pelurusan';
+      els.statusOcr.textContent = 'Menunggu';
       state.warpAdj = null;
       refreshOutputs();
       updateProgress();
       if (opts.skipAuto) {
         if (!opts.corners) {
-          els.cropStatus.textContent = 'Sudut terpasang. Geser bila belum tepat.';
+          els.cropStatus.textContent = 'Sudut terpasang.';
         }
       } else {
         scheduleAutoDetect(gen);
@@ -181,19 +181,19 @@
         return false;
       }
       if (!cvReady) {
-        if (!silent) toast('OpenCV belum siap. Atur titik secara manual.');
+        if (!silent) toast('OpenCV belum siap.');
         return false;
       }
       const found = detectCorners(state.srcCanvas);
       if (found) {
         state.corners = found;
         drawCropOverlay();
-        els.cropStatus.textContent = 'Sudut terdeteksi. Geser bila belum tepat.';
+        els.cropStatus.textContent = 'Sudut terdeteksi.';
         if (!silent) toast('Sudut terdeteksi.');
         return true;
       }
-      els.cropStatus.textContent = 'Sudut belum terdeteksi. Geser titik secara manual.';
-      if (!silent) toast('Tepi halaman belum terdeteksi. Geser titik secara manual.');
+      els.cropStatus.textContent = 'Sudut belum terdeteksi.';
+      if (!silent) toast('Tepi halaman belum terdeteksi.');
       return false;
     }
     function scheduleAutoDetect(gen) {
@@ -214,7 +214,7 @@
         }
         if (tries >= 16) {
           clearInterval(state.autoPoll); state.autoPoll = null;
-          els.cropStatus.textContent = 'OpenCV belum siap. Geser titik secara manual.';
+          els.cropStatus.textContent = 'OpenCV belum siap.';
         }
       }, 500);
     }
@@ -247,12 +247,12 @@
         drawOrientedToCanvas(img, img.naturalWidth, img.naturalHeight, f.size, 'Foto yang diunggah');
         URL.revokeObjectURL(url);
       };
-      img.onerror = () => { URL.revokeObjectURL(url); toast('Berkas bukan gambar yang valid.'); };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('Berkas bukan gambar.'); };
       img.src = url;
     });
     async function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        toast('Kamera tidak tersedia. Gunakan Unggah Foto.');
+        toast('Kamera tidak tersedia.');
         return;
       }
       try {
@@ -264,7 +264,7 @@
         els.camStage.hidden = false;
         els.camStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch (e) {
-        toast('Kamera tidak dapat dibuka. Gunakan Unggah Foto.');
+        toast('Kamera tidak dapat dibuka.');
       }
     }
     function stopCamera() {
@@ -584,7 +584,7 @@
       if (!state.srcCanvas.width) { toast('Ambil atau unggah foto.'); return; }
       state.cornersManual = true;
       resetCorners();
-      els.cropStatus.textContent = 'Bingkai penuh. Geser titik ke sudut halaman.';
+      els.cropStatus.textContent = 'Bingkai penuh.';
     });
     function cropDims() {
       if (!state.corners) return null;
@@ -651,7 +651,7 @@
         hd.style.top = (p.y / h * 100) + '%';
       });
       const d = cropDims();
-      if (els.cropSize && d) els.cropSize.textContent = 'Ukuran: ' + d.w + ' x ' + d.h + ' px';
+      if (els.cropSize && d) els.cropSize.textContent = d.w + ' x ' + d.h + ' px';
       updateCropThumb();
     }
     function showLoupe(idx) {
@@ -871,7 +871,7 @@
         corners: isValidQuad(ordered, nw, nh) ? ordered : null
       });
       els.cropStatus.textContent = 'Foto diputar.';
-      toast('Foto telah diputar ' + deg + ' derajat.');
+      toast('Foto diputar.');
     }
     els.btnRotateLeft.addEventListener('click', () => rotateSource(-90));
     els.btnRotateRight.addEventListener('click', () => rotateSource(90));
@@ -917,7 +917,7 @@
     if (els.opencvScript) {
       els.opencvScript.addEventListener('error', () => {
         clearInterval(cvPoll);
-        els.cvStatus.textContent = 'OpenCV gagal dimuat. Potong manual tetap bisa.';
+        els.cvStatus.textContent = 'OpenCV gagal dimuat.';
       });
     }
     const cvPoll = setInterval(() => {
@@ -930,7 +930,7 @@
     setTimeout(() => {
       if (!cvReady) {
         clearInterval(cvPoll);
-        els.cvStatus.textContent = 'OpenCV gagal dimuat. Potong manual tetap bisa.';
+        els.cvStatus.textContent = 'OpenCV gagal dimuat.';
       }
     }, 25000);
 
@@ -1342,7 +1342,7 @@
     function doWarp(scroll) {
       if (!state.corners) { toast('Ambil atau unggah foto.'); return; }
       if (!isValidQuad(state.corners, state.srcCanvas.width, state.srcCanvas.height)) {
-        toast('Titik sudut belum wajar. Atur ulang ke bingkai penuh.');
+        toast('Titik sudut belum wajar.');
         return;
       }
       els.btnWarp.disabled = true;
@@ -1361,14 +1361,14 @@
           if (els.btnOcrMax) els.btnOcrMax.disabled = false;
           if (els.btnOcrLine) els.btnOcrLine.disabled = false;
           if (els.btnSavePage) els.btnSavePage.disabled = state.editingPage != null;
-          els.statusOcr.textContent = 'Siap untuk OCR';
+          els.statusOcr.textContent = 'Siap';
           if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           refreshOutputs();
         } catch (e) {
-          toast('Pelurusan gagal. Atur kembali titik sudut.');
+          toast('Pelurusan gagal.');
         }
         els.btnWarp.disabled = false;
-        els.btnWarp.textContent = 'Luruskan Halaman';
+        els.btnWarp.textContent = 'Luruskan';
         updateProgress();
       }, 30);
     }
@@ -1440,11 +1440,11 @@
       }
       if (!els.pdfHint) return;
       if (n && pagesHaveOcrText()) {
-        els.pdfHint.textContent = 'PDF teks ' + n + ' halaman, satu halaman PDF untuk setiap halaman buku.';
+        els.pdfHint.textContent = 'PDF teks ' + n + ' halaman.';
       } else if (n) {
-        els.pdfHint.textContent = 'PDF berisi gambar ' + n + ' halaman. Jalankan OCR untuk PDF teks.';
+        els.pdfHint.textContent = 'PDF gambar ' + n + ' halaman.';
       } else {
-        els.pdfHint.textContent = 'PDF berisi teks hasil OCR.';
+        els.pdfHint.textContent = 'PDF teks hasil OCR.';
       }
     }
     // Susun ulang kolom teks gabungan dari teks OCR per halaman yang
@@ -1494,7 +1494,7 @@
       if (els.btnClearPages) els.btnClearPages.disabled = n === 0 || state.multiBusy || state.ocrRunning;
       if (els.btnMultiUpload) els.btnMultiUpload.disabled = state.multiBusy;
       if (els.btnCameraBatch) els.btnCameraBatch.disabled = state.multiBusy;
-      if (els.cameraBatchCount) els.cameraBatchCount.textContent = n + ' halaman tersimpan';
+      if (els.cameraBatchCount) els.cameraBatchCount.textContent = n + ' halaman';
       if (els.btnOcrAllPages) {
         els.btnOcrAllPages.textContent = 'OCR Semua Halaman (' + n + ' halaman)';
         els.btnOcrAllPages.disabled = n === 0 || state.ocrRunning;
@@ -1519,7 +1519,7 @@
           num.textContent = 'Halaman ' + (i + 1);
           const editLabel = document.createElement('span');
           editLabel.className = 'page-edit-label';
-          editLabel.textContent = 'Ketuk untuk meluruskan';
+          editLabel.textContent = 'Luruskan ulang';
           thumbBtn.appendChild(img); thumbBtn.appendChild(num); thumbBtn.appendChild(editLabel);
           thumbBtn.addEventListener('click', () => openPageEditor(i));
           const del = document.createElement('button');
@@ -1579,8 +1579,8 @@
     async function openPageEditor(index) {
       const pg = state.pages[index];
       if (!pg) return;
-      if (state.ocrRunning) { toast('OCR sedang berjalan. Tunggu hingga selesai.'); return; }
-      if (state.multiBusy) { toast('Foto sedang diproses. Tunggu hingga selesai.'); return; }
+      if (state.ocrRunning) { toast('OCR sedang berjalan.'); return; }
+      if (state.multiBusy) { toast('Foto sedang diproses.'); return; }
       let canvas = null;
       try {
         canvas = await canvasFromDataUrl(pg.srcDataUrl || pg.dataUrl);
@@ -1606,7 +1606,7 @@
       const index = state.editingPage;
       if (index == null || !state.pages[index]) { exitEditMode(); return; }
       if (!state.corners || !isValidQuad(state.corners, state.srcCanvas.width, state.srcCanvas.height)) {
-        toast('Titik sudut belum wajar. Atur ulang ke bingkai penuh.');
+        toast('Titik sudut belum wajar.');
         return;
       }
       syncPerPageTextFromTextarea();
@@ -1701,9 +1701,9 @@
       }
       state.multiBusy = false;
       renderPageList();
-      let msg = added + ' halaman ditambahkan. Total ' + state.pages.length + ' halaman.';
-      if (failed) msg += ' Sebanyak ' + failed + ' foto tidak berhasil dibaca.';
-      if (skippedCap) msg += ' Daftar telah mencapai batas maksimum ' + MAX_PAGES + ' halaman, sehingga ' + skippedCap + ' foto tidak ditambahkan.';
+      let msg = added + ' halaman ditambahkan.';
+      if (failed) msg += ' ' + failed + ' foto gagal dibaca.';
+      if (skippedCap) msg += ' Batas ' + MAX_PAGES + ' halaman, ' + skippedCap + ' foto dilewati.';
       if (els.multiProgress) els.multiProgress.textContent = msg;
       toast(msg);
       refreshOutputs();
@@ -1741,9 +1741,9 @@
       if (els.btnOcrMax) els.btnOcrMax.disabled = true;
       if (els.btnOcrLine) els.btnOcrLine.disabled = true;
       els.cardProcess.classList.remove('done');
-      els.statusProcess.textContent = 'Menunggu foto';
+      els.statusProcess.textContent = 'Menunggu';
       els.statusCapture.textContent = state.pages.length + ' halaman';
-      els.cropStatus.textContent = 'Menunggu foto.';
+      els.cropStatus.textContent = 'Menunggu.';
       refreshOutputs();
       updateProgress();
     }
@@ -1768,7 +1768,7 @@
        secara berurutan tanpa kembali ke formulir utama. */
     function updateCameraBatchCount(message) {
       const n = state.pages.length;
-      if (els.cameraBatchCount) els.cameraBatchCount.textContent = n + ' halaman tersimpan';
+      if (els.cameraBatchCount) els.cameraBatchCount.textContent = n + ' halaman';
       if (message && els.cameraBatchStatus) els.cameraBatchStatus.textContent = message;
       if (els.btnCapturePage) {
         els.btnCapturePage.disabled = !state.cameraBatchStream || state.cameraBatchBusy || n >= MAX_PAGES;
@@ -1791,7 +1791,7 @@
       stopCamera();
       if (els.cameraBatchError) { els.cameraBatchError.hidden = true; els.cameraBatchError.textContent = ''; }
       els.cameraBatchView.hidden = false;
-      updateCameraBatchCount('Menyiapkan kamera…');
+      updateCameraBatchCount('Menyiapkan…');
       if (state.pages.length >= MAX_PAGES) {
         if (els.cameraBatchError) {
           els.cameraBatchError.textContent = 'Batas ' + MAX_PAGES + ' halaman tercapai.';
@@ -1802,7 +1802,7 @@
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (els.cameraBatchError) {
-          els.cameraBatchError.textContent = 'Kamera tidak tersedia. Gunakan Pilih Banyak Foto.';
+          els.cameraBatchError.textContent = 'Kamera tidak tersedia.';
           els.cameraBatchError.hidden = false;
         }
         updateCameraBatchCount('Kamera tidak tersedia.');
@@ -1824,12 +1824,12 @@
           if (played && played.catch) played.catch(() => {});
         }
         updateCameraBatchCount(state.pages.length
-          ? state.pages.length + ' halaman tersimpan.'
+          ? state.pages.length + ' halaman.'
           : 'Kamera siap.');
       } catch (e) {
         state.cameraBatchStream = null;
         if (els.cameraBatchError) {
-          els.cameraBatchError.textContent = 'Kamera tidak dapat dibuka. Periksa izin kamera, atau gunakan Pilih Banyak Foto.';
+          els.cameraBatchError.textContent = 'Kamera tidak dapat dibuka. Periksa izin kamera.';
           els.cameraBatchError.hidden = false;
         }
         updateCameraBatchCount('Kamera tidak dapat dibuka.');
@@ -2049,12 +2049,12 @@
     }
     async function runOcr(accurate) {
       if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap. Coba lagi sebentar.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
       setOcrButtons(true);
       els.ocrProgressWrap.hidden = false;
       els.ocrProgressLabel.hidden = false;
       els.ocrProgressBar.style.width = '0%';
-      els.ocrProgressLabel.textContent = accurate ? 'Mode akurat…' : 'Menyiapkan mesin OCR…';
+      els.ocrProgressLabel.textContent = accurate ? 'Mode akurat…' : 'Menyiapkan OCR…';
       state.ocrPass = { index: 0, total: 1, label: '' };
       try {
         const worker = await getOcrWorker();
@@ -2072,7 +2072,7 @@
         let best = await tryRecognize(grayHi, 6);
         const needRetry = () => best.conf < 70 || ocrWords(best.text) < 10;
         if (needRetry() && state.warpBw) {
-          els.ocrProgressLabel.textContent = 'Keyakinan rendah. Mencoba varian lain…';
+          els.ocrProgressLabel.textContent = 'Mencoba varian lain…';
           const alt = await tryRecognize(state.warpBw, 6);
           if (ocrScore(alt.text, alt.conf) > ocrScore(best.text, best.conf)) best = alt;
         }
@@ -2094,7 +2094,7 @@
         toast(best.text ? 'OCR selesai.' : 'Tidak ada teks terbaca.');
         if (best.text) saveHistoryEntry(best.text);
       } catch (e) {
-        toast('OCR gagal. Coba foto yang lebih terang.');
+        toast('OCR gagal.');
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
@@ -2109,7 +2109,7 @@
        dulu, lalu run berhenti dan teks sebelumnya tetap tersimpan. */
     async function runOcrMax() {
       if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap. Coba lagi sebentar.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
       const prevText = els.ocrText.value;
       state.ocrCancel = false;
       setOcrButtons(true);
@@ -2119,7 +2119,7 @@
       const totalPasses = 5;
       const variantNames = ['skala abu-abu', 'biner adaptif', 'biner Otsu'];
       try {
-        els.ocrProgressLabel.textContent = 'Mode Maksimal: menyiapkan gambar…';
+        els.ocrProgressLabel.textContent = 'Menyiapkan gambar…';
         await tick();
         const ocrSrc = state.warpAdj || state.warpColor;
         const deskewed = deskewCanvas(ocrSrc);
@@ -2175,7 +2175,7 @@
           if (merged.text) saveHistoryEntry(merged.text);
         }
       } catch (e) {
-        if (!state.ocrCancel) toast('OCR Maksimal gagal. Coba foto yang lebih terang.');
+        if (!state.ocrCancel) toast('OCR Maksimal gagal.');
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
@@ -2254,7 +2254,7 @@
     }
     async function runOcrLine() {
       if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap. Coba lagi sebentar.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
       const prevText = els.ocrText.value;
       state.ocrCancel = false;
       setOcrButtons(true);
@@ -2273,7 +2273,7 @@
           els.ocrProgressLabel.hidden = true;
           setOcrButtons(false);
           await runOcr(false);
-          els.statusOcr.textContent = found + ' baris ditemukan. Membaca halaman penuh. ' + els.statusOcr.textContent;
+          els.statusOcr.textContent = found + ' baris. Membaca halaman penuh.';
           return;
         }
         const worker = await getOcrWorker();
@@ -2311,7 +2311,7 @@
           if (merged) saveHistoryEntry(merged);
         }
       } catch (e) {
-        if (!state.ocrCancel) toast('OCR Per Baris gagal. Coba foto yang lebih terang.');
+        if (!state.ocrCancel) toast('OCR Per Baris gagal.');
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
@@ -2343,7 +2343,7 @@
     async function runOcrAllPages() {
       if (!state.pages.length) { toast('Daftar Halaman kosong.'); return; }
       if (state.editingPage != null) { toast('Selesaikan penyuntingan Halaman ' + (state.editingPage + 1) + '.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap. Coba lagi sebentar.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
       const pages = state.pages.slice();
       const total = pages.length;
       state.ocrCancel = false;
@@ -2404,7 +2404,7 @@
         }
         if (combined) saveHistoryEntry(combined);
       } catch (e) {
-        if (!state.ocrCancel) toast('OCR Semua Halaman gagal. Coba lagi.');
+        if (!state.ocrCancel) toast('OCR Semua Halaman gagal.');
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
@@ -2503,7 +2503,7 @@
         const txt = els.ocrText.value.trim() ? buildTxt() : null;
         const txtBytes = txt ? new Blob([txt], { type: 'text/plain;charset=utf-8' }).size : null;
         els.sizeTxt.innerHTML = txtBytes != null ? fmtBytes(txtBytes) : '-';
-        els.statTxtSize.textContent = 'Ukuran teks: ' + (txtBytes != null ? fmtBytes(txtBytes) : '0 KB');
+        els.statTxtSize.textContent = txtBytes != null ? fmtBytes(txtBytes) : '0 KB';
         els.btnDlTxt.disabled = !txt;
         els.btnDlPdf.disabled = !txt && state.pages.length === 0;
         updatePdfHint();
@@ -2539,7 +2539,7 @@
     els.btnDlJpeg.addEventListener('click', () => { if (state.jpegBlob) download(state.jpegBlob, 'lensateks-pindai.jpg'); });
     els.btnDlTxt.addEventListener('click', () => download(new Blob([buildTxt()], { type: 'text/plain;charset=utf-8' }), 'lensateks-teks.txt'));
     els.btnDlPdf.addEventListener('click', () => {
-      if (!window.jspdf || !window.jspdf.jsPDF) { toast('PDF belum siap. Coba lagi sebentar.'); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF) { toast('PDF belum siap.'); return; }
       const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
       const name = scannerLabel();
       const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
@@ -2677,7 +2677,7 @@
         throw new Error('no-share');
       } catch (e) {
         if (e && e.name === 'AbortError') return;
-        toast('Berbagi tidak didukung. Gunakan Unduh atau Email.');
+        toast('Berbagi tidak didukung.');
       }
     });
 

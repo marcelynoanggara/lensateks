@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <meta name="description" content="Pindai satu atau banyak halaman buku menjadi teks." />
-    <title>LensaTeks | Digitalisasi Halaman Buku Menjadi Teks</title>
+    <meta name="description" content="Pindai halaman buku menjadi teks." />
+    <title>LensaTeks</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -23,7 +23,6 @@
           </svg>
           <div>
             <div class="brand-name">LensaTeks</div>
-            <div class="brand-sub">Sistem Multimedia</div>
           </div>
         </div>
       </div>
@@ -32,7 +31,7 @@
     <main>
       <div class="intro">
         <h1>Digitalisasi Halaman Buku Menjadi Teks</h1>
-        <p>Pindai halaman buku menjadi teks yang dapat disalin.</p>
+        <p>Pindai halaman buku menjadi teks.</p>
       </div>
 
       <div class="flow">
@@ -41,29 +40,28 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">1</div>
             <div>
-              <h2 id="hCapture">Pengambilan Foto</h2>
-              <p class="sub">Ambil atau unggah foto halaman.</p>
+              <h2 id="hCapture">Foto</h2>
             </div>
-            <span class="status" id="statusCapture">Belum ada foto</span>
+            <span class="status" id="statusCapture">Kosong</span>
           </div>
           <div class="btn-row">
             <button class="btn primary" id="btnCamera">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              Buka Kamera
+              Kamera
             </button>
             <button class="btn" id="btnUpload">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
-              Unggah Foto
+              Unggah
             </button>
             <button class="btn" id="btnSample">Foto Contoh</button>
             <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
           </div>
-          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjut ke Pemotongan</button>
+          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjut</button>
           <div class="stage" id="camStage" hidden>
             <video id="camVideo" autoplay playsinline muted></video>
             <div class="btn-row">
               <button class="btn primary" id="btnSnap">Ambil Foto</button>
-              <button class="btn" id="btnCamStop">Tutup Kamera</button>
+              <button class="btn" id="btnCamStop">Tutup</button>
             </div>
           </div>
           <div class="pages-box" aria-labelledby="hPages">
@@ -71,12 +69,12 @@
               <h3 id="hPages">Daftar Halaman</h3>
               <span class="pages-count" id="pageCount">0 halaman</span>
             </div>
-            <p class="hint">Maksimal 100 halaman. Foto tersimpan hanya di tab ini dan hilang saat tab ditutup. Ketuk halaman untuk meluruskan ulang.</p>
+            <p class="hint">Maksimal 100 halaman, tersimpan di tab ini.</p>
             <div class="btn-row">
               <button class="btn primary" id="btnCameraBatch">Foto Banyak Halaman</button>
             </div>
             <div class="btn-row">
-              <button class="btn" id="btnMultiUpload">Pilih Banyak Foto</button>
+              <button class="btn" id="btnMultiUpload">Banyak Foto</button>
               <button class="btn" id="btnClearPages" disabled>Hapus Semua</button>
               <input type="file" id="multiFileInput" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1" />
             </div>
@@ -91,14 +89,13 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">2</div>
             <div>
-              <h2 id="hProcess">Pemotongan dan Pelurusan</h2>
-              <p class="sub">Geser titik ke sudut halaman.</p>
+              <h2 id="hProcess">Pemotongan</h2>
             </div>
-            <span class="status" id="statusProcess">Menunggu foto</span>
+            <span class="status" id="statusProcess">Menunggu</span>
           </div>
           <div class="edit-banner" id="editPageBanner" hidden>
             <p class="edit-banner-title" id="editPageLabel">Mengedit Halaman 1</p>
-            <p class="hint">Menyimpan akan menghapus teks OCR halaman ini.</p>
+            <p class="hint">Teks OCR halaman ini akan dihapus.</p>
             <div class="btn-row">
               <button class="btn primary" id="btnSaveEditedPage">Simpan Halaman 1</button>
               <button class="btn" id="btnCancelEditPage">Batal</button>
@@ -125,23 +122,23 @@
               <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
               <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
             </div>
-            <p class="crop-size" id="cropSize">Ukuran: belum ada foto</p>
-            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau potongan.</span></div>
-            <p class="hint" id="cropStatus">Menunggu foto.</p>
+            <p class="crop-size" id="cropSize">-</p>
+            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas></div>
+            <p class="hint" id="cropStatus">Menunggu.</p>
             <div class="btn-row">
               <button class="btn" id="btnAutoCrop">Deteksi Sudut</button>
               <button class="btn" id="btnResetCorners">Bingkai Penuh</button>
             </div>
             <div class="btn-row">
-              <button class="btn" id="btnRotateLeft">Putar Kiri 90°</button>
-              <button class="btn" id="btnRotateRight">Putar Kanan 90°</button>
-              <button class="btn" id="btnRotateFineLeft">Putar -5°</button>
-              <button class="btn" id="btnRotateFineRight">Putar +5°</button>
+              <button class="btn" id="btnRotateLeft">Kiri 90°</button>
+              <button class="btn" id="btnRotateRight">Kanan 90°</button>
+              <button class="btn" id="btnRotateFineLeft">-5°</button>
+              <button class="btn" id="btnRotateFineRight">+5°</button>
             </div>
             <p class="hint" id="cvStatus">Memuat OpenCV…</p>
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnWarp" disabled>Luruskan Halaman</button>
+            <button class="btn primary" id="btnWarp" disabled>Luruskan</button>
             <div class="seg" role="group" aria-label="Mode tampilan hasil pelurusan">
               <button id="modeColor" aria-pressed="true">Warna</button>
               <button id="modeBw" aria-pressed="false">Hitam Putih</button>
@@ -160,8 +157,8 @@
           <div class="stage solid" id="warpStage" hidden>
             <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
           </div>
-          <button class="btn btn-big" id="btnSavePage" disabled>+ Simpan Halaman</button>
-          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut ke OCR</button>
+          <button class="btn btn-big" id="btnSavePage" disabled>Simpan Halaman</button>
+          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut</button>
         </section>
 
         <!-- BAB 3 -->
@@ -169,35 +166,33 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">3</div>
             <div>
-              <h2 id="hOcr">Pengenalan Teks (OCR)</h2>
-              <p class="sub">Teks cetak Indonesia dan Inggris.</p>
+              <h2 id="hOcr">OCR</h2>
             </div>
-            <span class="status" id="statusOcr">Menunggu pelurusan</span>
+            <span class="status" id="statusOcr">Menunggu</span>
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
-            <button class="btn" id="btnOcrAccurate" disabled>OCR Akurat</button>
-            <button class="btn" id="btnOcrMax" disabled>OCR Maksimal</button>
-            <button class="btn" id="btnOcrLine" disabled>OCR Per Baris</button>
+            <button class="btn primary" id="btnOcr" disabled>OCR</button>
+            <button class="btn" id="btnOcrAccurate" disabled>Akurat</button>
+            <button class="btn" id="btnOcrMax" disabled>Maksimal</button>
+            <button class="btn" id="btnOcrLine" disabled>Per Baris</button>
             <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
-            <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
+            <button class="btn" id="btnCopyText" disabled>Salin</button>
           </div>
           <div class="btn-row">
             <button class="btn" id="btnOcrAllPages" disabled>OCR Semua Halaman (0 halaman)</button>
           </div>
-          <p class="hint">Banyak halaman memerlukan beberapa menit. Biarkan tab tetap terbuka.</p>
+          <p class="hint">Banyak halaman memerlukan beberapa menit.</p>
           <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
           <p class="progress-label" id="ocrProgressLabel" hidden></p>
           <div>
-            <label class="field-label" for="ocrText">Hasil OCR</label>
-            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR muncul di sini."></textarea>
+            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR." aria-label="Hasil OCR"></textarea>
           </div>
           <div class="stat-row">
             <span id="statChars">0 karakter</span>
             <span id="statWords">0 kata</span>
-            <span id="statTxtSize">Ukuran teks: 0 KB</span>
+            <span id="statTxtSize">0 KB</span>
           </div>
-          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjut ke Hasil</button>
+          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjut</button>
         </section>
 
         <!-- BAB 4 -->
@@ -205,27 +200,25 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">4</div>
             <div>
-              <h2 id="hResult">Hasil dan Distribusi</h2>
-              <p class="sub">Unduh atau bagikan hasil.</p>
+              <h2 id="hResult">Hasil</h2>
             </div>
           </div>
           <div class="result-grid">
             <section class="subcard" aria-labelledby="hWatermark">
               <h3 id="hWatermark">Nama Pemindai</h3>
               <div class="field">
-                <label for="scannerName">Nama pemindai</label>
-                <input type="text" id="scannerName" placeholder="Contoh: Kelompok 1" autocomplete="name" />
+                <input type="text" id="scannerName" placeholder="Contoh: Kelompok 1" autocomplete="name" aria-label="Nama pemindai" />
               </div>
             </section>
 
             <section class="subcard" aria-labelledby="hCompress">
-              <h3 id="hCompress">Berkas Hasil</h3>
+              <h3 id="hCompress">Berkas</h3>
               <div class="field">
-                <div class="range-head"><label for="qualityRange">Kualitas JPEG</label><output id="qualityOut">60%</output></div>
+                <div class="range-head"><label for="qualityRange">Kualitas</label><output id="qualityOut">60%</output></div>
                 <input type="range" id="qualityRange" min="20" max="95" step="5" value="60" />
               </div>
               <div class="field">
-                <label for="widthSelect">Lebar JPEG</label>
+                <label for="widthSelect">Lebar</label>
                 <select id="widthSelect">
                   <option value="0">Asli</option>
                   <option value="1280">1280 px</option>
@@ -233,9 +226,9 @@
                 </select>
               </div>
               <table class="size-table" aria-label="Perbandingan ukuran berkas">
-                <tr><td>Foto asli</td><td id="sizeOrig">-</td></tr>
+                <tr><td>Asli</td><td id="sizeOrig">-</td></tr>
                 <tr><td>JPEG</td><td id="sizeJpeg">-</td></tr>
-                <tr><td>Teks (.txt)</td><td id="sizeTxt">-</td></tr>
+                <tr><td>Teks</td><td id="sizeTxt">-</td></tr>
                 <tr><td><b>Total</b></td><td id="sizeTotal">-</td></tr>
               </table>
               <div class="btn-row">
@@ -243,14 +236,13 @@
                 <button class="btn" id="btnDlTxt" disabled>Unduh .txt</button>
                 <button class="btn" id="btnDlPdf" disabled>Unduh PDF</button>
               </div>
-              <p class="hint" id="pdfHint">PDF berisi teks hasil OCR.</p>
+              <p class="hint" id="pdfHint">PDF teks hasil OCR.</p>
             </section>
 
-            <section class="subcard" aria-labelledby="hShare">
-              <h3 id="hShare">Bagikan Hasil</h3>
+            <section class="subcard" aria-label="Bagikan">
               <div class="btn-row">
                 <button class="btn primary btn-big" id="btnShare" disabled>Bagikan</button>
-                <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim Email</a>
+                <a class="btn" id="btnMailto" href="#" aria-disabled="true">Email</a>
               </div>
             </section>
 
@@ -259,7 +251,7 @@
               <p class="hint" id="historyEmpty">Belum ada riwayat.</p>
               <div class="hist-list" id="historyList"></div>
               <div class="btn-row">
-                <button class="btn" id="btnHistoryClear" disabled>Hapus Riwayat</button>
+                <button class="btn" id="btnHistoryClear" disabled>Hapus</button>
               </div>
             </section>
           </div>
@@ -277,14 +269,13 @@
       <div class="camera-batch-head">
         <div>
           <h2 id="hCameraBatch">Foto Banyak Halaman</h2>
-          <p>Kamera tetap terbuka untuk halaman berikutnya.</p>
         </div>
-        <span class="camera-batch-count" id="cameraBatchCount">0 halaman tersimpan</span>
+        <span class="camera-batch-count" id="cameraBatchCount">0 halaman</span>
       </div>
       <div class="camera-batch-frame">
         <video id="cameraBatchVideo" autoplay playsinline muted></video>
       </div>
-      <p class="camera-batch-status" id="cameraBatchStatus" role="status">Menyiapkan kamera…</p>
+      <p class="camera-batch-status" id="cameraBatchStatus" role="status">Menyiapkan…</p>
       <p class="camera-batch-error" id="cameraBatchError" role="alert" hidden></p>
       <div class="camera-batch-actions">
         <button class="btn primary" id="btnCapturePage" disabled>Ambil Foto</button>
