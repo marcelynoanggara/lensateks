@@ -26,14 +26,13 @@
             <div class="brand-sub">Kelompok 1, Sistem Multimedia (CBK2CAB3)</div>
           </div>
         </div>
-        <span class="net-chip" id="netChip"><span id="netChipText">Memeriksa jaringan</span></span>
       </div>
     </header>
 
     <main>
       <div class="intro">
         <h1>Digitalisasi Halaman Buku Menjadi Teks</h1>
-        <p>LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin serta disunting. Seluruh pemrosesan dilakukan di peramban perangkat Anda, dengan hasil teks berukuran ringan untuk dibagikan pada koneksi terbatas.</p>
+        <p>LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin serta disunting. Seluruh pemrosesan dilakukan di peramban perangkat Anda, dengan hasil teks berukuran ringan yang mudah disimpan dan dibagikan.</p>
       </div>
 
       <div class="flow">
@@ -205,7 +204,7 @@
             <div class="chapter-num" aria-hidden="true">4</div>
             <div>
               <h2 id="hResult">Hasil dan Distribusi</h2>
-              <p class="sub">Cantumkan nama pemindai, unduh hasil pemindaian, kemudian bagikan sesuai kondisi jaringan Anda.</p>
+              <p class="sub">Cantumkan nama pemindai, unduh hasil pemindaian, kemudian bagikan hasilnya.</p>
             </div>
           </div>
           <div class="result-grid">
@@ -238,7 +237,7 @@
                 <tr><td>Foto asli</td><td id="sizeOrig">-</td></tr>
                 <tr><td>JPEG cadangan</td><td id="sizeJpeg">-</td></tr>
                 <tr><td>Teks (.txt, termasuk penanda nama)</td><td id="sizeTxt">-</td></tr>
-                <tr><td><b>Paket yang dikirim (JPEG dan teks)</b></td><td id="sizeTotal">-</td></tr>
+                <tr><td><b>Total berkas hasil (JPEG dan teks)</b></td><td id="sizeTotal">-</td></tr>
               </table>
               <div class="btn-row">
                 <button class="btn" id="btnDlJpeg" disabled>Unduh JPEG</button>
@@ -247,25 +246,14 @@
               </div>
             </section>
 
-            <section class="subcard" aria-labelledby="hDist">
-              <h3 id="hDist">Distribusi Berdasarkan Kondisi Jaringan</h3>
-              <p class="sub">Sistem memeriksa kondisi jaringan terlebih dahulu sebelum menentukan isi paket yang akan dikirim.</p>
-              <dl class="kv">
-                <div><dt>Status koneksi</dt><dd id="kvOnline">-</dd></div>
-                <div><dt>Jenis koneksi efektif</dt><dd id="kvType">-</dd></div>
-                <div><dt>Perkiraan kecepatan unduh</dt><dd id="kvDown">-</dd></div>
-                <div><dt>Latensi jaringan</dt><dd id="kvPing">Belum diuji</dd></div>
-              </dl>
-              <div class="decision good" id="decisionBox">
-                <b id="decisionTitle">Menunggu pemeriksaan jaringan…</b>
-                <span id="decisionText">Pilih Uji Jaringan untuk mengukur latensi koneksi Anda.</span>
-              </div>
+            <section class="subcard" aria-labelledby="hShare">
+              <h3 id="hShare">Bagikan Hasil</h3>
+              <p class="sub">Bagikan teks hasil pemindaian melalui aplikasi lain pada perangkat Anda, atau kirimkan melalui email. Apabila peramban mendukung berbagi berkas, JPEG cadangan disertakan bersama teks.</p>
               <div class="btn-row">
-                <button class="btn" id="btnPing">Uji Jaringan</button>
                 <button class="btn primary btn-big" id="btnShare" disabled>Bagikan Hasil</button>
                 <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim melalui Email</a>
               </div>
-              <p class="hint">Pada jaringan lambat, hanya teks yang dikirim agar proses transfer tetap ringan. Pada jaringan stabil, teks dan JPEG cadangan dikirim secara bersamaan.</p>
+              <p class="hint">Anda juga dapat mengunduh berkas .txt, JPEG, dan PDF pada bagian Kompresi dan Berkas Hasil di atas.</p>
             </section>
 
             <section class="subcard" aria-labelledby="hHistory">

@@ -2,7 +2,7 @@
 
 ## Digitalisasi Halaman Buku Menjadi Teks
 
-LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin serta disunting. Seluruh pemrosesan dilakukan di peramban perangkat Anda, dengan hasil teks berukuran ringan untuk dibagikan pada koneksi terbatas.
+LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin serta disunting. Seluruh pemrosesan dilakukan di peramban perangkat Anda, dengan hasil teks berukuran ringan yang mudah disimpan dan dibagikan.
 
 Aplikasi ini dikembangkan oleh Kelompok 1 untuk Tugas Besar Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.
 
@@ -18,7 +18,7 @@ Aplikasi ini dikembangkan oleh Kelompok 1 untuk Tugas Besar Sistem Multimedia (C
 - Kompresi JPEG sebagai cadangan visual, disertai perbandingan ukuran foto asli dan berkas hasil.
 - Pengunduhan hasil dalam format teks dan PDF. Apabila Daftar Halaman terisi, PDF dibuat dalam format banyak halaman dengan satu gambar pada setiap halaman.
 - Penanda nama pemindai pada teks, PDF, dan JPEG hasil unduhan untuk menandai kepemilikan hasil pemindaian.
-- Penyesuaian metode distribusi berdasarkan kondisi jaringan: hanya teks pada jaringan lambat, atau teks beserta JPEG cadangan pada jaringan stabil.
+- Pembagian hasil melalui fitur berbagi peramban, disertai JPEG cadangan apabila peramban mendukung berbagi berkas, serta pengiriman melalui email.
 - Riwayat hasil pemindaian yang disimpan secara lokal di peramban, dengan batas 10 hasil terakhir.
 
 ## Teknologi
@@ -46,7 +46,7 @@ CNAME
 1. Buka situs LensaTeks yang diterbitkan melalui GitHub Pages, atau
 2. Jalankan server statis lokal dari folder ini, misalnya dengan perintah `python3 -m http.server 8000`, kemudian buka `http://localhost:8000` pada peramban.
 
-Koneksi internet diperlukan untuk memuat pustaka CDN pada saat aplikasi pertama kali dibuka. Fitur kamera memerlukan perangkat dengan kamera, izin akses kamera dari peramban, dan konteks aman, misalnya HTTPS atau localhost.
+Aplikasi memuat pustaka dari CDN pada saat pertama kali dibuka. Fitur kamera memerlukan perangkat dengan kamera, izin akses kamera dari peramban, dan konteks aman, misalnya HTTPS atau localhost.
 
 ## Kelompok 1
 

@@ -1,7 +1,6 @@
 'use strict';
     const $ = (id) => document.getElementById(id);
     const els = {
-      netChip: $('netChip'), netChipText: $('netChipText'),
       cardResult: $('cardResult'),
       progressLine: $('progressLine'), progressFill: $('progressFill'),
       btnNext1: $('btnNext1'), btnNext2: $('btnNext2'), btnNext3: $('btnNext3'),
@@ -24,9 +23,7 @@
       qualityRange: $('qualityRange'), qualityOut: $('qualityOut'), widthSelect: $('widthSelect'),
       sizeOrig: $('sizeOrig'), sizeJpeg: $('sizeJpeg'), sizeTxt: $('sizeTxt'), sizeTotal: $('sizeTotal'),
       btnDlJpeg: $('btnDlJpeg'), btnDlTxt: $('btnDlTxt'), btnDlPdf: $('btnDlPdf'),
-      kvOnline: $('kvOnline'), kvType: $('kvType'), kvDown: $('kvDown'), kvPing: $('kvPing'),
-      decisionBox: $('decisionBox'), decisionTitle: $('decisionTitle'), decisionText: $('decisionText'),
-      btnPing: $('btnPing'), btnShare: $('btnShare'), btnMailto: $('btnMailto'),
+      btnShare: $('btnShare'), btnMailto: $('btnMailto'),
       toast: $('toast'),
       historyList: $('historyList'), historyEmpty: $('historyEmpty'),
       btnHistoryClear: $('btnHistoryClear'), opencvScript: $('opencvScript'),
@@ -58,8 +55,6 @@
       warpBw: null,           // canvas hasil luruskan (hitam putih)
       viewMode: 'color',
       jpegBlob: null,
-      lastPing: null,
-      netClass: 'unknown',     // 'good' | 'slow' | 'off'
       srcImgUrl: null,
       ocrConfidence: null,
       bright: 0,
@@ -272,7 +267,7 @@
         'Foto halaman buku sering miring, berbayang, dan teksnya tidak dapat disalin. Selain itu, ukuran berkas foto yang besar memenuhi memori ponsel dan lambat dibagikan melalui grup percakapan.',
         'Kompresi JPEG bekerja dengan membagi citra menjadi blok delapan kali delapan piksel, lalu menerapkan transformasi kosinus diskret. Koefisien hasil transformasi dikuantisasi sehingga detail yang tidak peka bagi mata manusia dibuang.',
         'Berbeda dengan foto, teks murni hanya menyimpan kode karakter. Satu halaman buku yang dipotret dapat berukuran dua megabyte, sedangkan teks hasil ekstraksinya hanya beberapa kilobyte saja.',
-        'Karena itu, mendigitalisasi buku menjadi teks adalah cara paling hemat untuk menyimpan dan membagikan isi bacaan, terutama ketika koneksi internet sedang lambat.'
+        'Karena itu, mendigitalisasi buku menjadi teks adalah cara paling hemat untuk menyimpan dan membagikan isi bacaan, sehingga isi bacaan mudah disimpan dan dibagikan kembali.'
       ];
       paras.forEach(p => { ty = wrapText(x, p, tx, ty, tw, 46) + 34; });
       x.font = '400 24px Georgia, serif'; x.fillStyle = '#6b675c';
@@ -539,7 +534,7 @@
     if (els.opencvScript) {
       els.opencvScript.addEventListener('error', () => {
         clearInterval(cvPoll);
-        els.cvStatus.textContent = 'OpenCV.js tidak berhasil dimuat dari jaringan CDN. Pemotongan manual dengan empat titik penanda tetap dapat digunakan.';
+        els.cvStatus.textContent = 'OpenCV.js tidak berhasil dimuat. Pemotongan manual dengan empat titik penanda tetap dapat digunakan.';
       });
     }
     const cvPoll = setInterval(() => {
@@ -552,7 +547,7 @@
     setTimeout(() => {
       if (!cvReady) {
         clearInterval(cvPoll);
-        els.cvStatus.textContent = 'OpenCV.js tidak berhasil dimuat dari jaringan CDN. Pemotongan manual dengan empat titik penanda tetap dapat digunakan.';
+        els.cvStatus.textContent = 'OpenCV.js tidak berhasil dimuat. Pemotongan manual dengan empat titik penanda tetap dapat digunakan.';
       }
     }, 25000);
 
@@ -1574,7 +1569,7 @@
     }
     async function runOcr(accurate) {
       if (!state.warpColor) { toast('Silakan luruskan foto terlebih dahulu sebelum menjalankan OCR.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan periksa koneksi Anda, kemudian coba kembali.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan coba kembali beberapa saat lagi.'); return; }
       setOcrButtons(true);
       els.ocrProgressWrap.hidden = false;
       els.ocrProgressLabel.hidden = false;
@@ -1634,7 +1629,7 @@
        dulu, lalu run berhenti dan teks sebelumnya tetap tersimpan. */
     async function runOcrMax() {
       if (!state.warpColor) { toast('Silakan luruskan foto terlebih dahulu sebelum menjalankan OCR.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan periksa koneksi Anda, kemudian coba kembali.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan coba kembali beberapa saat lagi.'); return; }
       const prevText = els.ocrText.value;
       state.ocrCancel = false;
       setOcrButtons(true);
@@ -1779,7 +1774,7 @@
     }
     async function runOcrLine() {
       if (!state.warpColor) { toast('Silakan luruskan foto terlebih dahulu sebelum menjalankan OCR.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan periksa koneksi Anda, kemudian coba kembali.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan coba kembali beberapa saat lagi.'); return; }
       const prevText = els.ocrText.value;
       state.ocrCancel = false;
       setOcrButtons(true);
@@ -1867,7 +1862,7 @@
        yang gagal dibaca diberi catatan singkat, batch tetap lanjut. */
     async function runOcrAllPages() {
       if (!state.pages.length) { toast('Daftar Halaman masih kosong. Silakan tambahkan halaman terlebih dahulu pada Tahap 1.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan periksa koneksi Anda, kemudian coba kembali.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('Pustaka OCR (Tesseract.js) belum berhasil dimuat. Silakan coba kembali beberapa saat lagi.'); return; }
       const pages = state.pages.slice();
       const total = pages.length;
       state.ocrCancel = false;
@@ -2046,7 +2041,6 @@
           } else if (jb != null) {
             els.sizeTotal.textContent = fmtBytes(jb);
           }
-          updateShareAvailability();
         }, 'image/jpeg', Number(els.qualityRange.value) / 100);
       });
     }
@@ -2104,72 +2098,7 @@
       toast('Berkas PDF telah dibuat dengan penanda nama pemindai.');
     });
 
-    /* ================= JARINGAN + DISTRIBUSI ================= */
-    function classifyNetwork() {
-      if (!navigator.onLine) return 'off';
-      const c = navigator.connection;
-      const slowType = c && (c.effectiveType === 'slow-2g' || c.effectiveType === '2g' || c.effectiveType === '3g');
-      const slowPing = state.lastPing != null && state.lastPing > 600;
-      const fastPing = state.lastPing != null && state.lastPing <= 600;
-      if (slowType || slowPing) return 'slow';
-      if (fastPing) return 'good';
-      if (c && c.effectiveType === '4g') return 'good';
-      return 'unknown';
-    }
-    function renderNetwork() {
-      const c = navigator.connection;
-      const online = navigator.onLine;
-      els.kvOnline.textContent = online ? 'Terhubung' : 'Tidak terhubung';
-      els.kvType.textContent = !online ? 'Tidak terhubung' : (c && c.effectiveType ? c.effectiveType.toUpperCase() : 'Tidak tersedia pada peramban ini');
-      els.kvDown.textContent = !online ? '-' : (c && c.downlink ? '~' + c.downlink + ' Mbps' : '-');
-      els.kvPing.textContent = state.lastPing != null ? Math.round(state.lastPing) + ' ms' : 'Belum diuji';
-      const cls = classifyNetwork();
-      state.netClass = cls;
-      els.netChip.className = 'net-chip ' + (cls === 'good' ? 'good' : cls === 'slow' ? 'slow' : cls === 'off' ? 'off' : '');
-      els.netChipText.textContent =
-        cls === 'good' ? 'Jaringan stabil' :
-        cls === 'slow' ? 'Jaringan lambat · mode teks' :
-        cls === 'off' ? 'Tidak terhubung' : 'Jaringan belum diuji';
-      els.decisionBox.className = 'decision ' + (cls === 'good' ? 'good' : cls === 'slow' ? 'slow' : cls === 'off' ? 'off' : 'good');
-      if (cls === 'off') {
-        els.decisionTitle.textContent = 'Tidak terhubung: hasil belum dapat dikirim';
-        els.decisionText.textContent = 'Silakan unduh berkas .txt dan .jpg ke perangkat Anda, kemudian kirimkan setelah koneksi tersedia. Ukuran berkas teks berada pada kisaran kilobyte.';
-      } else if (cls === 'slow') {
-        els.decisionTitle.textContent = 'Mode hemat aktif: hanya teks yang dikirim';
-        els.decisionText.textContent = 'Berdasarkan kondisi jaringan, JPEG cadangan tidak disertakan. Berkas teks sebesar ' + (els.ocrText.value.trim() ? fmtBytes(new Blob([buildTxt()]).size) : 'beberapa kilobyte') + ' akan dikirim agar proses transfer tetap ringan.';
-      } else if (cls === 'good') {
-        els.decisionTitle.textContent = 'Jaringan stabil: paket lengkap dapat dikirim';
-        els.decisionText.textContent = 'Teks hasil OCR dan JPEG cadangan akan dikirim secara bersamaan ketika Anda memilih Bagikan Hasil.';
-      } else {
-        els.decisionTitle.textContent = 'Uji jaringan untuk menentukan metode pengiriman';
-        els.decisionText.textContent = 'Sistem akan mengukur latensi, kemudian memilih pengiriman teks saja untuk jaringan lambat atau teks beserta JPEG untuk jaringan stabil.';
-      }
-      updateShareAvailability();
-    }
-    function updateShareAvailability() { /* btnShare mengikuti ketersediaan teks */ updateTextStatsSoft(); }
-    function updateTextStatsSoft() { els.btnShare.disabled = !els.ocrText.value.trim(); }
-
-    els.btnPing.addEventListener('click', async () => {
-      els.btnPing.disabled = true;
-      els.btnPing.textContent = 'Mengukur latensi…';
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
-      const t0 = performance.now();
-      try {
-        await fetch('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/package.json', { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
-        state.lastPing = performance.now() - t0;
-        toast('Latensi jaringan: ' + Math.round(state.lastPing) + ' ms.');
-      } catch (e) {
-        state.lastPing = null;
-        toast('Pengujian latensi belum berhasil. Koneksi Anda mungkin terputus.');
-      } finally {
-        clearTimeout(timer);
-        els.btnPing.disabled = false;
-        els.btnPing.textContent = 'Uji Jaringan';
-      }
-      renderNetwork();
-    });
-
+    /* ================= BAGIKAN HASIL ================= */
     function updateMailto() {
       const t = els.ocrText.value.trim();
       if (!t) { els.btnMailto.setAttribute('aria-disabled', 'true'); els.btnMailto.href = '#'; return; }
@@ -2187,15 +2116,18 @@
       const txt = buildTxt();
       const txtFile = new File([txt], 'lensateks-teks.txt', { type: 'text/plain' });
       const files = [txtFile];
-      let modeNote = 'teks saja';
-      if (state.netClass === 'good' && state.jpegBlob) {
+      if (state.jpegBlob) {
         files.push(new File([state.jpegBlob], 'lensateks-pindai.jpg', { type: 'image/jpeg' }));
-        modeNote = 'teks dan JPEG cadangan';
       }
       try {
         if (navigator.canShare && navigator.canShare({ files })) {
           await navigator.share({ files, title: 'Hasil Pemindaian LensaTeks' });
-          toast('Paket ' + modeNote + ' telah dibagikan.');
+          toast(files.length > 1 ? 'Teks dan JPEG cadangan telah dibagikan.' : 'Teks telah dibagikan.');
+          return;
+        }
+        if (files.length > 1 && navigator.canShare && navigator.canShare({ files: [txtFile] })) {
+          await navigator.share({ files: [txtFile], title: 'Hasil Pemindaian LensaTeks' });
+          toast('Teks telah dibagikan.');
           return;
         }
         if (navigator.share) {
@@ -2211,12 +2143,6 @@
     });
 
     window.addEventListener('pagehide', () => { stopCamera(); stopCameraBatch(false); terminateOcrWorker(); });
-    window.addEventListener('online', renderNetwork);
-    window.addEventListener('offline', renderNetwork);
-    if (navigator.connection && navigator.connection.addEventListener) {
-      navigator.connection.addEventListener('change', renderNetwork);
-    }
-
     /* ================= RIWAYAT PINDAI ================= */
     const HISTORY_KEY = 'lensateks_history_v1';
     const SCANNER_KEY = 'lensateks_scanner_name';
@@ -2297,6 +2223,5 @@
 
     /* ================= INIT ================= */
     updateTextStats();
-    renderNetwork();
     refreshOutputs();
     updateProgress();
