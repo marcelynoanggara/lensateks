@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>LensaTeks</title>
+    <meta name="description" content="LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin, disunting, dan dibagikan dalam ukuran berkas yang ringan." />
+    <title>LensaTeks | Digitalisasi Halaman Buku Menjadi Teks</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <div class="progress-line" role="progressbar" aria-label="Kemajuan pindai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressLine"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-line" role="progressbar" aria-label="Kemajuan pemindaian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressLine"><div class="progress-fill" id="progressFill"></div></div>
     <header class="topbar">
       <div class="topbar-in">
         <div class="brand">
@@ -25,14 +26,14 @@
             <div class="brand-sub">Kelompok 1, Sistem Multimedia (CBK2CAB3)</div>
           </div>
         </div>
-        <span class="net-chip" id="netChip"><span id="netChipText">Mengecek jaringan</span></span>
+        <span class="net-chip" id="netChip"><span id="netChipText">Memeriksa jaringan</span></span>
       </div>
     </header>
 
     <main>
       <div class="intro">
-        <h1>Foto halaman buku jadi teks.</h1>
-        <p>Pindai halaman, potong dan luruskan, baca teksnya, lalu kirim sebagai teks ringan. Semua proses berjalan di browser HP kamu, foto tidak dikirim ke server.</p>
+        <h1>Digitalisasi Halaman Buku Menjadi Teks</h1>
+        <p>LensaTeks membantu Anda memindai satu atau banyak halaman buku, meluruskan perspektif halaman, dan mengubah teks cetak menjadi teks digital yang dapat disalin serta disunting. Seluruh pemrosesan dilakukan di peramban perangkat Anda, dengan hasil teks berukuran ringan untuk dibagikan pada koneksi terbatas.</p>
       </div>
 
       <div class="flow">
@@ -41,10 +42,10 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">1</div>
             <div>
-              <h2 id="hCapture">Foto halaman</h2>
-              <p class="sub">Ambil foto dari kamera atau unggah foto yang sudah ada.</p>
+              <h2 id="hCapture">Pengambilan Foto</h2>
+              <p class="sub">Ambil foto melalui kamera perangkat atau unggah foto yang telah tersedia.</p>
             </div>
-            <span class="status" id="statusCapture">Belum ada foto</span>
+            <span class="status" id="statusCapture">Belum ada foto yang dipilih</span>
           </div>
           <div class="btn-row">
             <button class="btn primary" id="btnCamera">
@@ -55,10 +56,10 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
               Unggah Foto
             </button>
-            <button class="btn" id="btnSample">Pakai Foto Contoh</button>
+            <button class="btn" id="btnSample">Gunakan Foto Contoh</button>
             <input type="file" id="fileInput" accept="image/*" hidden aria-hidden="true" tabindex="-1" />
           </div>
-          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjut ke Crop</button>
+          <button class="btn primary btn-big" id="btnNext1" disabled>Lanjutkan ke Pemotongan</button>
           <div class="stage" id="camStage" hidden>
             <video id="camVideo" autoplay playsinline muted></video>
             <div class="btn-row">
@@ -71,14 +72,17 @@
               <h3 id="hPages">Daftar Halaman</h3>
               <span class="pages-count" id="pageCount">0 halaman</span>
             </div>
-            <p class="hint">Pindai banyak halaman sekaligus, misalnya satu bab buku 50 halaman. Pilih banyak foto dari galeri, atau simpan halaman satu per satu dari kamera lewat tombol di Bab 2. Tiap foto dipotong dan diluruskan otomatis. Halaman tersimpan hanya di memori tab ini, tidak diunggah ke mana pun, dan hilang kalau tab ditutup.</p>
+            <p class="hint">Anda dapat memindai banyak halaman secara berurutan, misalnya satu bab buku yang terdiri atas 50 halaman. Gunakan kamera perangkat untuk mengambil foto halaman demi halaman, atau pilih beberapa foto sekaligus dari galeri. Setiap halaman dipotong dan diluruskan secara otomatis, kemudian disimpan hanya di memori tab peramban ini. Foto tidak diunggah ke server dan daftar halaman akan hilang apabila tab peramban ditutup.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="btnCameraBatch">Foto Banyak Halaman</button>
+            </div>
             <div class="btn-row">
               <button class="btn" id="btnMultiUpload">Pilih Banyak Foto</button>
               <button class="btn" id="btnClearPages" disabled>Hapus Semua Halaman</button>
               <input type="file" id="multiFileInput" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1" />
             </div>
             <p class="hint" id="multiProgress" hidden></p>
-            <p class="hint" id="pageListEmpty">Belum ada halaman di daftar. Foto satu halaman di atas tetap bisa dipakai seperti biasa, daftar ini hanya untuk pindai banyak halaman.</p>
+            <p class="hint" id="pageListEmpty">Belum ada halaman dalam daftar. Anda tetap dapat memproses satu halaman melalui alur di atas, sedangkan daftar ini digunakan untuk pemindaian banyak halaman.</p>
             <div class="page-grid" id="pageList"></div>
           </div>
         </section>
@@ -88,14 +92,14 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">2</div>
             <div>
-              <h2 id="hProcess">Crop dan luruskan</h2>
-              <p class="sub">Pasang empat titik di sudut halaman, lalu luruskan. Sudut dicari otomatis begitu foto dimuat.</p>
+              <h2 id="hProcess">Pemotongan dan Pelurusan</h2>
+              <p class="sub">Sesuaikan empat titik penanda pada sudut halaman, kemudian luruskan perspektifnya. Sudut halaman dideteksi secara otomatis setelah foto dimuat.</p>
             </div>
             <span class="status" id="statusProcess">Menunggu foto</span>
           </div>
           <div class="stage" id="cropStage" hidden>
             <div class="crop-wrap" id="cropWrap">
-              <img id="srcImg" alt="Foto halaman yang akan dipotong" />
+              <img id="srcImg" alt="Foto halaman yang akan dipotong dan diluruskan" />
               <svg id="cropSvg" preserveAspectRatio="none" aria-hidden="true">
                 <line id="gridV1" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
                 <line id="gridV2" class="grid-line" x1="0" y1="0" x2="0" y2="0"></line>
@@ -114,28 +118,28 @@
               <div class="edge-handle" data-edge="3" role="slider" tabindex="0" aria-label="Sisi kiri, geser untuk mengubah sisi kiri"></div>
               <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="120" height="120"></canvas><span id="loupeLabel"></span></div>
             </div>
-            <p class="crop-size" id="cropSize">Ukuran crop: belum ada foto</p>
-            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau crop saat ini. Geser titik, pratinjau ikut berubah.</span></div>
+            <p class="crop-size" id="cropSize">Ukuran area potong: belum ada foto</p>
+            <div class="thumb-row"><canvas id="cropThumb" width="220" height="150"></canvas><span>Pratinjau area potong saat ini. Pratinjau akan diperbarui ketika Anda menggeser titik penanda.</span></div>
             <div class="corner-legend"><span><b>1</b> Kiri Atas</span><span><b>2</b> Kanan Atas</span><span><b>3</b> Kanan Bawah</span><span><b>4</b> Kiri Bawah</span></div>
-            <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke sudut halaman. Geser <b>sisi</b> untuk mengubah satu sisi saja, atau geser <b>tengah poligon</b> untuk memindahkan seluruh crop. Saat menarik titik di HP, muncul kaca pembesar supaya titik pas.</p>
+            <p class="hint">Geser <b>titik bernomor 1 sampai 4</b> ke setiap sudut halaman. Anda juga dapat menggeser <b>sisi</b> untuk menyesuaikan satu sisi, atau menggeser <b>bagian tengah poligon</b> untuk memindahkan seluruh area potong. Kaca pembesar akan ditampilkan saat Anda menarik titik pada layar sentuh agar posisinya lebih tepat.</p>
             <p class="hint" id="cropStatus">Menunggu foto.</p>
             <div class="btn-row">
-              <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis (OpenCV)</button>
-              <button class="btn" id="btnResetCorners">Reset Sudut</button>
+              <button class="btn" id="btnAutoCrop">Deteksi Sudut Otomatis</button>
+              <button class="btn" id="btnResetCorners">Atur Ulang Sudut</button>
             </div>
             <div class="btn-row">
-              <button class="btn" id="btnRotateLeft">Putar 90 derajat kiri</button>
-              <button class="btn" id="btnRotateRight">Putar 90 derajat kanan</button>
-              <button class="btn" id="btnRotateFineLeft">-5 derajat</button>
-              <button class="btn" id="btnRotateFineRight">+5 derajat</button>
+              <button class="btn" id="btnRotateLeft">Putar 90 Derajat ke Kiri</button>
+              <button class="btn" id="btnRotateRight">Putar 90 Derajat ke Kanan</button>
+              <button class="btn" id="btnRotateFineLeft">Putar -5 Derajat</button>
+              <button class="btn" id="btnRotateFineRight">Putar +5 Derajat</button>
             </div>
-            <p class="hint" id="cvStatus">OpenCV.js: memuat…</p>
+            <p class="hint" id="cvStatus">OpenCV.js: sedang dimuat…</p>
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnWarp" disabled>Terapkan Crop dan Luruskan</button>
-            <div class="seg" role="group" aria-label="Mode tampilan hasil">
+            <button class="btn primary" id="btnWarp" disabled>Terapkan Pemotongan dan Pelurusan</button>
+            <div class="seg" role="group" aria-label="Mode tampilan hasil pelurusan">
               <button id="modeColor" aria-pressed="true">Warna</button>
-              <button id="modeBw" aria-pressed="false">Hitam Putih (OCR)</button>
+              <button id="modeBw" aria-pressed="false">Hitam Putih untuk OCR</button>
             </div>
           </div>
           <div class="bc-row">
@@ -148,14 +152,14 @@
               <input type="range" id="contrastRange" min="-50" max="50" step="5" value="0" />
             </div>
           </div>
-          <p class="hint">Kecerahan dan kontras diterapkan ke pratinjau dan ke gambar yang dibaca OCR. Foto gelap atau pucat biasanya terbantu dengan kontras +20 sampai +30.</p>
+          <p class="hint">Pengaturan kecerahan dan kontras diterapkan pada pratinjau serta gambar yang diproses oleh OCR. Untuk foto yang gelap atau pucat, peningkatan kontras sebesar +20 hingga +30 umumnya membantu keterbacaan teks.</p>
           <div class="stage solid" id="warpStage" hidden>
             <div class="frame"><canvas id="warpCanvas"></canvas><span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br br"></span></div>
           </div>
-          <p class="hint" id="warpHint">Hasil pelurusan tampil di sini. Mode <b>Hitam Putih</b> memakai ambang adaptif dan penajaman kontras, versi inilah yang dibaca mesin OCR.</p>
-          <button class="btn btn-big" id="btnSavePage" disabled>+ Simpan Halaman, Tambah Lagi</button>
-          <p class="hint">Tombol di atas menyimpan halaman yang sudah lurus ini ke Daftar Halaman di Bab 1, lalu kembali siap untuk foto berikutnya. Ulangi untuk tiap halaman buku, OCR-nya sekali jalan di Bab 3.</p>
-          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjut ke Baca Teks</button>
+          <p class="hint" id="warpHint">Hasil pelurusan akan ditampilkan di sini. Mode <b>Hitam Putih</b> menggunakan ambang adaptif dan penajaman kontras, dan versi inilah yang diproses oleh mesin OCR.</p>
+          <button class="btn btn-big" id="btnSavePage" disabled>+ Simpan Halaman dan Lanjutkan</button>
+          <p class="hint">Gunakan tombol di atas untuk menyimpan halaman yang telah diluruskan ke Daftar Halaman pada Tahap 1, kemudian lanjutkan dengan foto berikutnya. Setelah seluruh halaman terkumpul, Anda dapat menjalankan OCR untuk semuanya pada Tahap 3.</p>
+          <button class="btn primary btn-big" id="btnNext2" disabled>Lanjutkan ke Pengenalan Teks</button>
         </section>
 
         <!-- BAB 3 -->
@@ -163,36 +167,36 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">3</div>
             <div>
-              <h2 id="hOcr">Baca teks (OCR)</h2>
-              <p class="sub">Tesseract.js membaca teks cetak bahasa Indonesia dan Inggris. Hasilnya bisa disunting sebelum dibagikan.</p>
+              <h2 id="hOcr">Pengenalan Teks (OCR)</h2>
+              <p class="sub">Tesseract.js mengenali teks cetak berbahasa Indonesia dan Inggris. Hasil pengenalan dapat Anda sunting sebelum dibagikan.</p>
             </div>
-            <span class="status" id="statusOcr">Menunggu hasil luruskan</span>
+            <span class="status" id="statusOcr">Menunggu hasil pelurusan</span>
           </div>
           <div class="btn-row">
             <button class="btn primary" id="btnOcr" disabled>Jalankan OCR</button>
-            <button class="btn" id="btnOcrAccurate" disabled>OCR Ulang (mode akurat)</button>
-            <button class="btn" id="btnOcrMax" disabled>OCR Maksimal (lebih akurat, lebih lama)</button>
-            <button class="btn" id="btnOcrLine" disabled>OCR Per Baris (paling teliti)</button>
-            <button class="btn cancel" id="btnOcrCancel" hidden>Batal</button>
+            <button class="btn" id="btnOcrAccurate" disabled>OCR Akurat</button>
+            <button class="btn" id="btnOcrMax" disabled>OCR Maksimal</button>
+            <button class="btn" id="btnOcrLine" disabled>OCR Per Baris</button>
+            <button class="btn cancel" id="btnOcrCancel" hidden>Batalkan</button>
             <button class="btn" id="btnCopyText" disabled>Salin Teks</button>
           </div>
           <div class="btn-row">
             <button class="btn" id="btnOcrAllPages" disabled>OCR Semua Halaman (0 halaman)</button>
           </div>
-          <p class="hint">OCR Semua Halaman membaca Daftar Halaman satu per satu di browser, hasilnya digabung urut per halaman di kolom teks di bawah. Banyak halaman berarti menunggu beberapa menit, jadi biarkan tab ini tetap terbuka selama proses berjalan. Tombol Batal menghentikan di antara halaman, dan teks halaman yang sudah selesai tetap tersimpan.</p>
+          <p class="hint">Fitur OCR Semua Halaman memproses Daftar Halaman secara berurutan di peramban dan menggabungkan hasilnya menurut urutan halaman pada kolom teks di bawah. Pemrosesan banyak halaman memerlukan waktu beberapa menit, sehingga tab peramban ini perlu tetap terbuka selama proses berlangsung. Tombol Batalkan menghentikan proses di antara halaman, dan teks dari halaman yang telah selesai tetap tersimpan.</p>
           <div class="progress" id="ocrProgressWrap" hidden><div id="ocrProgressBar"></div></div>
           <p class="progress-label" id="ocrProgressLabel" hidden></p>
           <div>
-            <label class="field-label" for="ocrText">Hasil teks OCR, dapat disunting</label>
-            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR tampil di sini dan bisa kamu sunting…"></textarea>
+            <label class="field-label" for="ocrText">Hasil teks OCR yang dapat disunting</label>
+            <textarea class="ocr" id="ocrText" placeholder="Hasil OCR akan ditampilkan di sini dan dapat Anda sunting…"></textarea>
           </div>
           <div class="stat-row">
             <span id="statChars">0 karakter</span>
             <span id="statWords">0 kata</span>
-            <span id="statTxtSize">teks: 0 KB</span>
+            <span id="statTxtSize">Ukuran teks: 0 KB</span>
           </div>
-          <p class="hint">OCR membaca teks cetak, bukan tulisan tangan. Akurasi terbaik dari foto tegak lurus, cahaya rata, dan tanpa bayangan menutupi huruf. Mode Maksimal membaca sampai 5 pass dengan beberapa varian gambar, jadi lebih akurat tapi lebih lama, sekitar 30 sampai 60 detik di HP. OCR Per Baris membaca satu baris demi satu baris, paling teliti kalau hasil baca halaman penuh masih tercampur, tapi paling lama karena tiap baris dibaca terpisah. Semua mode tetap hanya membaca teks cetak, dan akurasinya tetap tergantung ketajaman foto dan cahaya.</p>
-          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjut ke Hasil</button>
+          <p class="hint">OCR dirancang untuk teks cetak, bukan tulisan tangan. Hasil terbaik diperoleh dari foto yang tegak lurus, pencahayaan yang merata, dan tanpa bayangan yang menutupi huruf. Mode Maksimal memproses hingga lima tahap pembacaan dengan beberapa varian gambar sehingga lebih teliti, tetapi memerlukan waktu lebih lama, sekitar 30 hingga 60 detik pada ponsel. Mode Per Baris membaca teks satu baris demi satu baris dan sesuai digunakan apabila hasil pembacaan halaman penuh masih tercampur, meskipun prosesnya paling lama. Ketepatan seluruh mode tetap bergantung pada ketajaman foto dan kualitas pencahayaan.</p>
+          <button class="btn primary btn-big" id="btnNext3" disabled>Lanjutkan ke Hasil</button>
         </section>
 
         <!-- BAB 4 -->
@@ -200,41 +204,41 @@
           <div class="card-head">
             <div class="chapter-num" aria-hidden="true">4</div>
             <div>
-              <h2 id="hResult">Hasil dan bagikan</h2>
-              <p class="sub">Beri nama pemindai, unduh hasil, lalu kirim sesuai kondisi jaringan.</p>
+              <h2 id="hResult">Hasil dan Distribusi</h2>
+              <p class="sub">Cantumkan nama pemindai, unduh hasil pemindaian, kemudian bagikan sesuai kondisi jaringan Anda.</p>
             </div>
           </div>
           <div class="result-grid">
             <section class="subcard" aria-labelledby="hWatermark">
               <h3 id="hWatermark">Nama pemindai</h3>
-              <p class="sub">Nama kamu disisipkan otomatis ke header teks, PDF, dan JPEG hasil unduhan.</p>
+              <p class="sub">Nama Anda akan dicantumkan secara otomatis pada bagian awal teks, berkas PDF, dan gambar JPEG hasil unduhan.</p>
               <div class="field">
                 <label for="scannerName">Nama pemindai</label>
-                <input type="text" id="scannerName" placeholder="cth. Helven Marcelyno" autocomplete="name" />
+                <input type="text" id="scannerName" placeholder="Contoh: Helven Marcelyno" autocomplete="name" />
               </div>
-              <p class="hint">Nama ini penanda kepemilikan hasil pindai, untuk mencegah penyebaran buku berhak cipta secara massal.</p>
+              <p class="hint">Nama ini berfungsi sebagai penanda kepemilikan hasil pemindaian untuk membantu mencegah penyebaran buku berhak cipta secara massal tanpa izin.</p>
             </section>
 
             <section class="subcard" aria-labelledby="hCompress">
-              <h3 id="hCompress">Kompresi dan hasil akhir</h3>
-              <p class="sub">Foto asli menjadi JPEG kecil sebagai cadangan visual, teks disimpan murni dalam hitungan KB.</p>
+              <h3 id="hCompress">Kompresi dan Berkas Hasil</h3>
+              <p class="sub">Foto asli dikompresi menjadi JPEG berukuran lebih kecil sebagai cadangan visual, sedangkan teks disimpan dalam ukuran kilobyte.</p>
               <div class="field">
                 <div class="range-head"><label for="qualityRange">Kualitas JPEG cadangan</label><output id="qualityOut">60%</output></div>
                 <input type="range" id="qualityRange" min="20" max="95" step="5" value="60" />
               </div>
               <div class="field">
-                <label for="widthSelect">Lebar maks. JPEG</label>
+                <label for="widthSelect">Lebar Maksimum JPEG</label>
                 <select id="widthSelect">
-                  <option value="0">Ukuran hasil luruskan (asli)</option>
+                  <option value="0">Ukuran hasil pelurusan (asli)</option>
                   <option value="1280">1280 px</option>
                   <option value="800" selected>800 px</option>
                 </select>
               </div>
               <table class="size-table" aria-label="Perbandingan ukuran berkas">
-                <tr><td>Foto asli</td><td id="sizeOrig">—</td></tr>
-                <tr><td>JPEG cadangan</td><td id="sizeJpeg">—</td></tr>
-                <tr><td>Teks (.txt, termasuk watermark)</td><td id="sizeTxt">—</td></tr>
-                <tr><td><b>Paket terkirim (JPEG + teks)</b></td><td id="sizeTotal">—</td></tr>
+                <tr><td>Foto asli</td><td id="sizeOrig">-</td></tr>
+                <tr><td>JPEG cadangan</td><td id="sizeJpeg">-</td></tr>
+                <tr><td>Teks (.txt, termasuk penanda nama)</td><td id="sizeTxt">-</td></tr>
+                <tr><td><b>Paket yang dikirim (JPEG dan teks)</b></td><td id="sizeTotal">-</td></tr>
               </table>
               <div class="btn-row">
                 <button class="btn" id="btnDlJpeg" disabled>Unduh JPEG</button>
@@ -244,30 +248,30 @@
             </section>
 
             <section class="subcard" aria-labelledby="hDist">
-              <h3 id="hDist">Kirim sesuai jaringan</h3>
-              <p class="sub">Sistem mengecek kondisi jaringan dulu, baru memutuskan isi kiriman.</p>
+              <h3 id="hDist">Distribusi Berdasarkan Kondisi Jaringan</h3>
+              <p class="sub">Sistem memeriksa kondisi jaringan terlebih dahulu sebelum menentukan isi paket yang akan dikirim.</p>
               <dl class="kv">
-                <div><dt>Status koneksi</dt><dd id="kvOnline">—</dd></div>
-                <div><dt>Tipe efektif</dt><dd id="kvType">—</dd></div>
-                <div><dt>Perkiraan downlink</dt><dd id="kvDown">—</dd></div>
-                <div><dt>Latensi (ping)</dt><dd id="kvPing">belum dites</dd></div>
+                <div><dt>Status koneksi</dt><dd id="kvOnline">-</dd></div>
+                <div><dt>Jenis koneksi efektif</dt><dd id="kvType">-</dd></div>
+                <div><dt>Perkiraan kecepatan unduh</dt><dd id="kvDown">-</dd></div>
+                <div><dt>Latensi jaringan</dt><dd id="kvPing">Belum diuji</dd></div>
               </dl>
               <div class="decision good" id="decisionBox">
-                <b id="decisionTitle">Menunggu pemeriksaan…</b>
-                <span id="decisionText">Tekan Tes Jaringan untuk mengukur latensi.</span>
+                <b id="decisionTitle">Menunggu pemeriksaan jaringan…</b>
+                <span id="decisionText">Pilih Uji Jaringan untuk mengukur latensi koneksi Anda.</span>
               </div>
               <div class="btn-row">
-                <button class="btn" id="btnPing">Tes Jaringan</button>
+                <button class="btn" id="btnPing">Uji Jaringan</button>
                 <button class="btn primary btn-big" id="btnShare" disabled>Bagikan Hasil</button>
-                <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim via Email</a>
+                <a class="btn" id="btnMailto" href="#" aria-disabled="true">Kirim melalui Email</a>
               </div>
-              <p class="hint">Jaringan lambat: hanya teks yang dikirim, transfer nyaris instan. Jaringan stabil: teks dan JPEG cadangan dikirim bersamaan.</p>
+              <p class="hint">Pada jaringan lambat, hanya teks yang dikirim agar proses transfer tetap ringan. Pada jaringan stabil, teks dan JPEG cadangan dikirim secara bersamaan.</p>
             </section>
 
             <section class="subcard" aria-labelledby="hHistory">
-              <h3 id="hHistory">Riwayat pindai</h3>
-              <p class="sub">Tersimpan di browser ini, maksimal 10 hasil terakhir. Ketuk satu riwayat untuk memuatnya lagi.</p>
-              <p class="hint" id="historyEmpty">Belum ada riwayat. Jalankan OCR untuk menyimpan hasil pertama.</p>
+              <h3 id="hHistory">Riwayat Pemindaian</h3>
+              <p class="sub">Riwayat disimpan di peramban ini dengan batas 10 hasil terakhir. Pilih salah satu riwayat untuk memuatnya kembali.</p>
+              <p class="hint" id="historyEmpty">Belum ada riwayat pemindaian. Jalankan OCR untuk menyimpan hasil pertama Anda.</p>
               <div class="hist-list" id="historyList"></div>
               <div class="btn-row">
                 <button class="btn" id="btnHistoryClear" disabled>Hapus Semua Riwayat</button>
@@ -279,9 +283,29 @@
     </main>
 
     <footer class="site-footer">
-      <p><b>LensaTeks</b>, Kelompok 1, Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.</p>
+      <p><b>LensaTeks</b> dikembangkan oleh Kelompok 1 untuk Tugas Besar Sistem Multimedia (CBK2CAB3), Ide 6 SnapToDoc.</p>
       <p>Helven Marcelyno Aldy Dwy Anggara, Fitriani Latifah, Muhammad Ariq Wira Buana, Azril Maulana, Ahmad Surur Fajry.</p>
     </footer>
+
+
+    <div class="camera-batch" id="cameraBatchView" role="dialog" aria-modal="true" aria-labelledby="hCameraBatch" hidden>
+      <div class="camera-batch-head">
+        <div>
+          <h2 id="hCameraBatch">Foto Banyak Halaman</h2>
+          <p>Arahkan kamera ke halaman buku, kemudian ambil foto. Kamera akan tetap terbuka untuk halaman berikutnya.</p>
+        </div>
+        <span class="camera-batch-count" id="cameraBatchCount">0 halaman tersimpan</span>
+      </div>
+      <div class="camera-batch-frame">
+        <video id="cameraBatchVideo" autoplay playsinline muted></video>
+      </div>
+      <p class="camera-batch-status" id="cameraBatchStatus" role="status">Menyiapkan kamera…</p>
+      <p class="camera-batch-error" id="cameraBatchError" role="alert" hidden></p>
+      <div class="camera-batch-actions">
+        <button class="btn primary" id="btnCapturePage" disabled>Ambil Foto</button>
+        <button class="btn" id="btnCameraDone">Selesai</button>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status"></div>
 
