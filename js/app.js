@@ -34,7 +34,7 @@
       btnRotateFineLeft: $('btnRotateFineLeft'), btnRotateFineRight: $('btnRotateFineRight'),
       brightRange: $('brightRange'), brightOut: $('brightOut'),
       contrastRange: $('contrastRange'), contrastOut: $('contrastOut'),
-      btnOcrAccurate: $('btnOcrAccurate'), btnOcrMax: $('btnOcrMax'), btnOcrLine: $('btnOcrLine'), btnOcrCancel: $('btnOcrCancel'),
+      btnOcrCancel: $('btnOcrCancel'),
       btnMultiUpload: $('btnMultiUpload'), multiFileInput: $('multiFileInput'),
       pageList: $('pageList'), pageCount: $('pageCount'), pageListEmpty: $('pageListEmpty'),
       btnClearPages: $('btnClearPages'), multiProgress: $('multiProgress'),
@@ -153,9 +153,6 @@
       els.btnWarp.disabled = false;
       if (els.btnSavePage) els.btnSavePage.disabled = true;
       els.btnOcr.disabled = true;
-      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
-      if (els.btnOcrMax) els.btnOcrMax.disabled = true;
-      if (els.btnOcrLine) els.btnOcrLine.disabled = true;
       terminateOcrWorker();
       els.cardCapture.classList.add('done');
       els.statusCapture.textContent = label + ' · ' + fmtBytes(bytes);
@@ -1357,9 +1354,6 @@
           els.cardProcess.classList.add('done');
           els.statusProcess.textContent = 'Telah diluruskan · ' + state.warpColor.width + '×' + state.warpColor.height + ' px';
           els.btnOcr.disabled = false;
-          if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = false;
-          if (els.btnOcrMax) els.btnOcrMax.disabled = false;
-          if (els.btnOcrLine) els.btnOcrLine.disabled = false;
           if (els.btnSavePage) els.btnSavePage.disabled = state.editingPage != null;
           els.statusOcr.textContent = 'Siap';
           if (scroll) els.warpStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1737,9 +1731,6 @@
       els.btnWarp.disabled = true;
       if (els.btnSavePage) els.btnSavePage.disabled = true;
       els.btnOcr.disabled = true;
-      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = true;
-      if (els.btnOcrMax) els.btnOcrMax.disabled = true;
-      if (els.btnOcrLine) els.btnOcrLine.disabled = true;
       els.cardProcess.classList.remove('done');
       els.statusProcess.textContent = 'Menunggu';
       els.statusCapture.textContent = state.pages.length + ' halaman';
@@ -1934,8 +1925,7 @@
       ctx.drawImage(src, 0, 0, out.width, out.height);
       return out;
     }
-    /* Worker Tesseract dipakai ulang selama satu sesi, supaya mode
-       maksimal tidak membayar biaya cold-start dua kali. Worker hanya
+    /* Worker Tesseract dipakai ulang selama satu sesi, supaya eskalasi OCR tidak membayar biaya cold-start dua kali. Worker hanya
        dimatikan saat foto baru dimuat atau halaman ditutup. */
     async function getOcrWorker() {
       if (state.ocrWorker) return state.ocrWorker;
@@ -1986,9 +1976,6 @@
       // halaman tidak dihapus atau disunting di tengah proses.
       if (state.pages.length) renderPageList();
       els.btnOcr.disabled = disabled;
-      if (els.btnOcrAccurate) els.btnOcrAccurate.disabled = disabled;
-      if (els.btnOcrMax) els.btnOcrMax.disabled = disabled;
-      if (els.btnOcrLine) els.btnOcrLine.disabled = disabled;
       if (els.btnOcrAllPages) els.btnOcrAllPages.disabled = disabled || state.pages.length === 0;
       if (els.btnOcrCancel) { els.btnOcrCancel.hidden = !disabled; els.btnOcrCancel.disabled = false; }
     }
@@ -2047,135 +2034,133 @@
         conf: confCount ? confSum / confCount : 0
       };
     }
-    async function runOcr(accurate) {
-      if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
-      setOcrButtons(true);
-      els.ocrProgressWrap.hidden = false;
-      els.ocrProgressLabel.hidden = false;
-      els.ocrProgressBar.style.width = '0%';
-      els.ocrProgressLabel.textContent = accurate ? 'Mode akurat…' : 'Menyiapkan OCR…';
-      state.ocrPass = { index: 0, total: 1, label: '' };
-      try {
-        const worker = await getOcrWorker();
-        const ocrSrc = state.warpAdj || state.warpColor;
-        const grayCanvas = makeOcrGray(ocrSrc);
-        const grayHi = accurate ? upscaleCanvas(grayCanvas, 2) : grayCanvas;
-        const tryRecognize = async (canvas, psm) => {
-          await setWorkerPsm(worker, psm);
-          const r = await worker.recognize(canvas);
-          return {
-            text: cleanOcrText(r.data.text),
-            conf: typeof r.data.confidence === 'number' ? r.data.confidence : 0
-          };
-        };
-        let best = await tryRecognize(grayHi, 6);
-        const needRetry = () => best.conf < 70 || ocrWords(best.text) < 10;
-        if (needRetry() && state.warpBw) {
-          els.ocrProgressLabel.textContent = 'Mencoba varian lain…';
-          const alt = await tryRecognize(state.warpBw, 6);
-          if (ocrScore(alt.text, alt.conf) > ocrScore(best.text, best.conf)) best = alt;
-        }
-        if (needRetry()) {
-          const alt2 = await tryRecognize(grayHi, 4);
-          if (ocrScore(alt2.text, alt2.conf) > ocrScore(best.text, best.conf)) best = alt2;
-        }
-        if (accurate && needRetry() && state.warpBw) {
-          const alt3 = await tryRecognize(upscaleCanvas(state.warpBw, 2), 6);
-          if (ocrScore(alt3.text, alt3.conf) > ocrScore(best.text, best.conf)) best = alt3;
-        }
-        state.ocrConfidence = best.text ? Math.round(best.conf) : null;
-        els.ocrText.value = best.text;
-        els.ocrText.scrollTop = 0;
-        els.cardOcr.classList.add('done');
-        els.statusOcr.textContent = best.text
-          ? 'OCR selesai · keyakinan ' + Math.round(best.conf) + '%' + (accurate ? ' · mode akurat' : '')
-          : 'Tidak ada teks terbaca';
-        toast(best.text ? 'OCR selesai.' : 'Tidak ada teks terbaca.');
-        if (best.text) saveHistoryEntry(best.text);
-      } catch (e) {
-        toast('OCR gagal.');
-      }
-      els.ocrProgressWrap.hidden = true;
-      els.ocrProgressLabel.hidden = true;
-      setOcrButtons(false);
-      updateTextStats();
-      refreshOutputs();
+    /* OCR otomatis satu tombol. Pass pertama cepat: grayscale, PSM 6.
+       Hasil kuat langsung diterima. Hasil lemah naik otomatis ke varian
+       biner, PSM lain, deskew/denoise/upscale, lalu baca per baris.
+       Kandidat terbaik dipilih dengan ocrScore. Batal berlaku antar
+       pass dan teks terbaik sejauh itu tetap dipakai. */
+    async function recognizeCanvas(worker, canvas, psm) {
+      await setWorkerPsm(worker, psm);
+      const r = await worker.recognize(canvas);
+      return {
+        text: cleanOcrText(r.data && r.data.text),
+        conf: r.data && typeof r.data.confidence === 'number' ? r.data.confidence : 0,
+        lines: passLines(r)
+      };
     }
-    /* Mode Maksimal: 5 pass, 3 varian gambar, lalu gabung per baris.
-       Pass 1-3: grayscale, biner adaptif, biner Otsu, masing-masing PSM 6.
-       Pass 4-5: varian terbaik dari pass 1-3, diulang dengan PSM 4 dan PSM 11.
-       Batal hanya berlaku antar pass: pass yang sedang berjalan selesai
-       dulu, lalu run berhenti dan teks sebelumnya tetap tersimpan. */
-    async function runOcrMax() {
-      if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
-      const prevText = els.ocrText.value;
-      state.ocrCancel = false;
-      setOcrButtons(true);
-      els.ocrProgressWrap.hidden = false;
-      els.ocrProgressLabel.hidden = false;
-      els.ocrProgressBar.style.width = '0%';
-      const totalPasses = 5;
-      const variantNames = ['skala abu-abu', 'biner adaptif', 'biner Otsu'];
-      try {
-        els.ocrProgressLabel.textContent = 'Menyiapkan gambar…';
+    function ocrWeak(r) {
+      return !r || r.conf < 70 || ocrWords(r.text) < 10;
+    }
+    async function ocrPerLine(worker, gray) {
+      const boxes = segmentTextLines(gray);
+      if (boxes.length < 3 || boxes.length > 80) return null;
+      const lines = [];
+      let confSum = 0, confCount = 0;
+      for (let i = 0; i < boxes.length; i++) {
+        if (state.ocrCancel) break;
         await tick();
-        const ocrSrc = state.warpAdj || state.warpColor;
-        const deskewed = deskewCanvas(ocrSrc);
+        const lineCanvas = upscaleLineCanvas(cropLineCanvas(gray, boxes[i]));
+        const r = await recognizeCanvas(worker, lineCanvas, 7);
+        const text = String(r.text || '').replace(/\s+/g, ' ').trim();
+        lines.push(text);
+        if (text) { confSum += r.conf; confCount++; }
+      }
+      if (!lines.length) return null;
+      return {
+        text: cleanOcrText(lines.join('\n')),
+        conf: confCount ? confSum / confCount : 0
+      };
+    }
+    async function ocrPageAuto(worker, src, opts) {
+      opts = opts || {};
+      const onStage = opts.onStage || function () {};
+      const gray = makeOcrGray(src);
+      onStage('Membaca teks…');
+      let best = await recognizeCanvas(worker, gray, 6);
+      let escalated = false;
+      const consider = (r) => {
+        if (r && ocrScore(r.text, r.conf) > ocrScore(best.text, best.conf)) best = r;
+      };
+      if (ocrWeak(best) && !state.ocrCancel) {
+        escalated = true;
+        onStage('Meningkatkan hasil…');
+        await tick();
+        const bw = opts.bwCanvas || makeBw(src);
+        consider(await recognizeCanvas(worker, bw, 6));
+        if (ocrWeak(best) && !state.ocrCancel) {
+          consider(await recognizeCanvas(worker, gray, 4));
+        }
+      }
+      if (ocrWeak(best) && !state.ocrCancel) {
+        await tick();
+        const deskewed = deskewCanvas(src);
         await tick();
         const denoised = denoiseCanvas(deskewed);
         await tick();
         const grayMax = makeOcrGray(denoised, 3000);
-        await tick();
-        const bwMax = makeBw(denoised);
-        await tick();
-        const otsuMax = makeOtsuCanvas(grayMax);
-        await tick();
-        const variants = [grayMax, bwMax, otsuMax];
-        const worker = await getOcrWorker();
+        const variants = [grayMax, makeBw(denoised), makeOtsuCanvas(grayMax)];
         const passes = [];
-        const runPass = async (index, canvas, psm, label) => {
-          state.ocrPass = { index, total: totalPasses, label: 'Tahap ' + (index + 1) + '/' + totalPasses + ': ' + label };
-          els.ocrProgressLabel.textContent = state.ocrPass.label;
-          await setWorkerPsm(worker, psm);
-          const r = await worker.recognize(canvas);
-          await tick();
-          return { lines: passLines(r), conf: typeof r.data.confidence === 'number' ? r.data.confidence : 0 };
-        };
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < variants.length; i++) {
           if (state.ocrCancel) break;
-          passes.push(await runPass(i, variants[i], 6, variantNames[i] + ', PSM 6'));
+          const r = await recognizeCanvas(worker, variants[i], 6);
+          passes.push({ lines: r.lines, conf: r.conf });
+          consider(r);
           await tick();
         }
-        let bestVariant = 0, bestScore = -1;
-        passes.forEach((p, i) => {
-          const text = p.lines.map((l) => l.text).join('\n');
-          const s = ocrScore(text, p.conf);
-          if (s > bestScore) { bestScore = s; bestVariant = i; }
+        if (passes.length) consider(mergePassLines(passes));
+        if (ocrWeak(best) && !state.ocrCancel && passes.length) {
+          let bestVariant = 0, bestScore = -1;
+          passes.forEach((pass, i) => {
+            const score = ocrScore(pass.lines.map((l) => l.text).join('\n'), pass.conf);
+            if (score > bestScore) { bestScore = score; bestVariant = i; }
+          });
+          const r = await recognizeCanvas(worker, variants[bestVariant], 11);
+          passes.push({ lines: r.lines, conf: r.conf });
+          consider(r);
+          consider(mergePassLines(passes));
+        }
+      }
+      if (ocrWeak(best) && !state.ocrCancel) {
+        await tick();
+        consider(await ocrPerLine(worker, gray));
+      }
+      return { text: best.text, conf: best.conf, escalated, cancelled: state.ocrCancel };
+    }
+    async function runOcr() {
+      if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
+      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
+      state.ocrCancel = false;
+      setOcrButtons(true);
+      els.ocrProgressWrap.hidden = false;
+      els.ocrProgressLabel.hidden = false;
+      els.ocrProgressBar.style.width = '0%';
+      els.ocrProgressLabel.textContent = 'Membaca teks…';
+      state.ocrPass = { index: 0, total: 1, label: 'Membaca teks' };
+      try {
+        const worker = await getOcrWorker();
+        const src = state.warpAdj || state.warpColor;
+        const result = await ocrPageAuto(worker, src, {
+          bwCanvas: state.warpBw,
+          onStage: (label) => {
+            state.ocrPass = { index: 0, total: 1, label: label.replace('…', '') };
+            els.ocrProgressLabel.textContent = label;
+          }
         });
-        if (!state.ocrCancel) {
-          passes.push(await runPass(3, variants[bestVariant], 4, variantNames[bestVariant] + ', PSM 4'));
-        }
-        if (!state.ocrCancel) {
-          passes.push(await runPass(4, variants[bestVariant], 11, variantNames[bestVariant] + ', PSM 11'));
-        }
-        if (state.ocrCancel) {
-          toast('OCR Maksimal dibatalkan.');
-        } else {
-          const merged = mergePassLines(passes);
-          state.ocrConfidence = merged.text ? Math.round(merged.conf) : null;
-          els.ocrText.value = merged.text;
+        if (result.text) {
+          state.ocrConfidence = Math.round(result.conf);
+          els.ocrText.value = result.text;
           els.ocrText.scrollTop = 0;
           els.cardOcr.classList.add('done');
-          els.statusOcr.textContent = merged.text
-            ? 'OCR Maksimal selesai · keyakinan ' + Math.round(merged.conf) + '%'
-            : 'Tidak ada teks terbaca';
-          toast(merged.text ? 'OCR Maksimal selesai.' : 'Tidak ada teks terbaca.');
-          if (merged.text) saveHistoryEntry(merged.text);
+          els.statusOcr.textContent = (result.cancelled ? 'OCR dibatalkan' : 'OCR selesai') +
+            ' · keyakinan ' + Math.round(result.conf) + '%';
+          saveHistoryEntry(result.text);
+        } else if (!result.cancelled) {
+          state.ocrConfidence = null;
+          els.statusOcr.textContent = 'Tidak ada teks terbaca';
         }
+        toast(result.cancelled ? 'OCR dibatalkan.' : (result.text ? 'OCR selesai.' : 'Tidak ada teks terbaca.'));
       } catch (e) {
-        if (!state.ocrCancel) toast('OCR Maksimal gagal.');
+        if (!state.ocrCancel) toast('OCR gagal.');
       }
       els.ocrProgressWrap.hidden = true;
       els.ocrProgressLabel.hidden = true;
@@ -2184,11 +2169,11 @@
       updateTextStats();
       refreshOutputs();
     }
-    /* OCR Per Baris: deteksi baris teks dari gambar grayscale dengan
+    /* Baca per baris: deteksi baris teks dari gambar grayscale dengan
        profil proyeksi horizontal (JS murni, tanpa OpenCV), lalu baca
        tiap baris dengan PSM 7 dan gabungkan urut. Membaca per baris
        mencegah baris tercampur saat segmentasi halaman penuh salah.
-       Kalau segmentasi gagal, jatuh ke baca halaman penuh. */
+       Kalau segmentasi gagal, tahap ini dilewati. */
     function segmentTextLines(grayCanvas) {
       const w = grayCanvas.width, h = grayCanvas.height;
       if (!w || !h) return [];
@@ -2252,74 +2237,6 @@
       if (src.height >= targetH) return src;
       return upscaleCanvas(src, targetH / src.height);
     }
-    async function runOcrLine() {
-      if (!state.warpColor) { toast('Luruskan foto terlebih dahulu.'); return; }
-      if (typeof Tesseract === 'undefined') { toast('OCR belum siap.'); return; }
-      const prevText = els.ocrText.value;
-      state.ocrCancel = false;
-      setOcrButtons(true);
-      els.ocrProgressWrap.hidden = false;
-      els.ocrProgressLabel.hidden = false;
-      els.ocrProgressBar.style.width = '0%';
-      try {
-        els.ocrProgressLabel.textContent = 'Mendeteksi baris teks…';
-        await tick();
-        const ocrSrc = state.warpAdj || state.warpColor;
-        const gray = makeOcrGray(ocrSrc);
-        const boxes = segmentTextLines(gray);
-        if (boxes.length < 3 || boxes.length > 80) {
-          const found = boxes.length;
-          els.ocrProgressWrap.hidden = true;
-          els.ocrProgressLabel.hidden = true;
-          setOcrButtons(false);
-          await runOcr(false);
-          els.statusOcr.textContent = found + ' baris. Membaca halaman penuh.';
-          return;
-        }
-        const worker = await getOcrWorker();
-        const lines = [];
-        let confSum = 0, confCount = 0;
-        for (let i = 0; i < boxes.length; i++) {
-          if (state.ocrCancel) break;
-          state.ocrPass = { index: i, total: boxes.length, label: 'Baris ' + (i + 1) + '/' + boxes.length };
-          els.ocrProgressLabel.textContent = state.ocrPass.label;
-          els.ocrProgressBar.style.width = Math.round(i / boxes.length * 100) + '%';
-          await tick();
-          const lineCanvas = upscaleLineCanvas(cropLineCanvas(gray, boxes[i]));
-          await setWorkerPsm(worker, 7);
-          const r = await worker.recognize(lineCanvas);
-          const text = String((r.data && r.data.text) || '').replace(/\s+/g, ' ').trim();
-          const conf = typeof r.data.confidence === 'number' ? r.data.confidence : 0;
-          lines.push(text);
-          if (text) { confSum += conf; confCount++; }
-          await tick();
-        }
-        els.ocrProgressBar.style.width = '100%';
-        if (state.ocrCancel) {
-          toast('OCR Per Baris dibatalkan.');
-        } else {
-          const merged = cleanOcrText(lines.join('\n'));
-          const meanConf = confCount ? confSum / confCount : 0;
-          state.ocrConfidence = merged ? Math.round(meanConf) : null;
-          els.ocrText.value = merged;
-          els.ocrText.scrollTop = 0;
-          els.cardOcr.classList.add('done');
-          els.statusOcr.textContent = merged
-            ? 'OCR Per Baris selesai · ' + boxes.length + ' baris · keyakinan ' + Math.round(meanConf) + '%'
-            : 'Tidak ada teks terbaca';
-          toast(merged ? 'OCR Per Baris selesai.' : 'Tidak ada teks terbaca.');
-          if (merged) saveHistoryEntry(merged);
-        }
-      } catch (e) {
-        if (!state.ocrCancel) toast('OCR Per Baris gagal.');
-      }
-      els.ocrProgressWrap.hidden = true;
-      els.ocrProgressLabel.hidden = true;
-      state.ocrCancel = false;
-      setOcrButtons(false);
-      updateTextStats();
-      refreshOutputs();
-    }
     // Muat gambar halaman tersimpan (dataURL) kembali menjadi canvas.
     function canvasFromDataUrl(dataUrl) {
       return new Promise((resolve, reject) => {
@@ -2336,7 +2253,7 @@
       });
     }
     /* OCR Semua Halaman: baca Daftar Halaman satu per satu dengan worker
-       yang sama dan preprocessing cepat yang sama seperti OCR biasa.
+       yang sama dan mesin otomatis yang sama seperti OCR biasa.
        Hasil digabung urut dengan pemisah per halaman. Batal berlaku di
        antara halaman, teks yang sudah selesai tetap tersimpan. Halaman
        yang gagal dibaca diberi catatan singkat, batch tetap lanjut. */
@@ -2357,20 +2274,24 @@
         const worker = await getOcrWorker();
         for (let i = 0; i < total; i++) {
           if (state.ocrCancel) break;
-          state.ocrPass = { index: i, total, label: 'Halaman ' + (i + 1) + '/' + total };
-          els.ocrProgressLabel.textContent = state.ocrPass.label;
+          const baseLabel = 'Halaman ' + (i + 1) + ' dari ' + total;
+          state.ocrPass = { index: i, total, label: baseLabel };
+          els.ocrProgressLabel.textContent = baseLabel;
           els.ocrProgressBar.style.width = Math.round(i / total * 100) + '%';
           await tick();
           let text = '';
           let canvas = null;
           try {
             canvas = await canvasFromDataUrl(pages[i].dataUrl);
-            const gray = makeOcrGray(canvas);
-            await setWorkerPsm(worker, 6);
-            const r = await worker.recognize(gray);
-            text = cleanOcrText(r.data && r.data.text);
-            const conf = r.data && typeof r.data.confidence === 'number' ? r.data.confidence : 0;
-            if (text) { confSum += conf; confCount++; }
+            const result = await ocrPageAuto(worker, canvas, {
+              onStage: (label) => {
+                const shown = label === 'Membaca teks…' ? baseLabel : baseLabel + ' · Meningkatkan hasil…';
+                state.ocrPass = { index: i, total, label: shown.replace('…', '') };
+                els.ocrProgressLabel.textContent = shown;
+              }
+            });
+            text = result.text;
+            if (text) { confSum += result.conf; confCount++; }
           } catch (e) {
             failed++;
             text = '';
@@ -2413,10 +2334,7 @@
       updateTextStats();
       refreshOutputs();
     }
-    els.btnOcr.addEventListener('click', () => runOcr(false));
-    if (els.btnOcrAccurate) els.btnOcrAccurate.addEventListener('click', () => runOcr(true));
-    if (els.btnOcrMax) els.btnOcrMax.addEventListener('click', runOcrMax);
-    if (els.btnOcrLine) els.btnOcrLine.addEventListener('click', runOcrLine);
+    els.btnOcr.addEventListener('click', runOcr);
     if (els.btnOcrAllPages) els.btnOcrAllPages.addEventListener('click', runOcrAllPages);
     if (els.btnOcrCancel) els.btnOcrCancel.addEventListener('click', () => {
       state.ocrCancel = true;

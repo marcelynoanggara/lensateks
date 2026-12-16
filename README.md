@@ -6,7 +6,7 @@ Pindai halaman buku menjadi teks.
 
 - Foto satu atau banyak halaman.
 - Potong dan luruskan halaman.
-- OCR Indonesia dan Inggris.
+- OCR otomatis satu tombol, Indonesia dan Inggris.
 - Unduh teks, JPEG, dan PDF.
 - Bagikan hasil.
 
